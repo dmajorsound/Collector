@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- Q: dark tile like Ahh / Alfred / OLAAF -->
+  <rect x="8" y="8" width="240" height="240" rx="48" fill="#1f2024"/>
+  <!-- the ring of the Q -->
+  <circle cx="122" cy="118" r="62" fill="none" stroke="#ffffff" stroke-width="22"/>
+  <!-- the tail: four stems (DX, FX, MX, BG) that merge into one -->
+  <g fill="none" stroke-width="7" stroke-linecap="round">
+    <path d="M128 150 C 150 160, 160 178, 184 186" stroke="#F2A65A"/>
+    <path d="M138 140 C 156 156, 166 176, 184 186" stroke="#F2A7C3"/>
+    <path d="M150 132 C 164 152, 170 174, 184 186" stroke="#8EC5F0"/>
+    <path d="M162 126 C 172 148, 176 172, 184 186" stroke="#9FD9A0"/>
+  </g>
+  <!-- the dot with rings from the Ahh icon, where the stems meet -->
+  <circle cx="192" cy="194" r="11" fill="#7fe0b4"/>
+  <path d="M208 182 a20 20 0 0 1 -4 28" fill="none" stroke="#4a90d9" stroke-width="4" stroke-linecap="round"/>
+  <path d="M217 174 a31 31 0 0 1 -6 42" fill="none" stroke="#4a90d9" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+</svg>

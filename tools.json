@@ -1,0 +1,125 @@
+{
+  "_comment": "The tools Q offers. Q reads this file from GitHub every time it starts, so a tool added here shows up in every copy of Q without a new Q version. Keep ids lowercase (a-z, 0-9, dash). The 'mac' and 'win' parts say how each tool's own installer is driven; see README.md.",
+  "schema": 1,
+  "tools": [
+    {
+      "id": "ahh",
+      "name": "Ahh!",
+      "what": "Room simulation · stereo, 5.1",
+      "repo": "Ahhh",
+      "kind": "plugin",
+      "icon": "resources/icons/ahh.png",
+      "manual": "https://dmajorsound.com/software/ahh/manual.html",
+      "mac": {
+        "pkg": "Install Ahh.pkg",
+        "uninstall": "Uninstall Ahh.pkg",
+        "receipt": "com.dmajorsound.ahh",
+        "bundle": "Ahh",
+        "formats": { "vst3": "vst3", "au": "au", "clap": "clap" }
+      },
+      "win": {
+        "appid": "{A44B0D5E-51C0-4B7A-9E0D-5A11C0DE0100}",
+        "admin": true,
+        "bundle": "Ahh",
+        "formats": { "vst3": "vst3", "clap": "clap" }
+      }
+    },
+    {
+      "id": "alfred",
+      "name": "Alfred",
+      "what": "Denoiser",
+      "repo": "Alfred-Denoiser",
+      "kind": "plugin",
+      "icon": "resources/icons/alfred.png",
+      "manual": "https://dmajorsound.com/software/alfred/manual.html",
+      "mac": {
+        "pkg": "Install Alfred.pkg",
+        "uninstall": "Uninstall Alfred.pkg",
+        "receipt": "com.dmajorsound.alfred",
+        "bundle": "Alfred",
+        "formats": { "vst3": "vst3", "au": "au", "clap": "clap" },
+        "always": ["neural"],
+        "extras": { "enhance": ["restore", "sidon"] }
+      },
+      "win": {
+        "appid": "{3F7C2D10-6A4B-4E8E-9C51-A1F0ED000027}",
+        "admin": true,
+        "bundle": "Alfred",
+        "formats": { "vst3": "vst3", "clap": "clap" },
+        "always": ["neural"],
+        "extras": { "enhance": ["restore", "sidon"] },
+        "visible_with": ["enhance"]
+      }
+    },
+    {
+      "id": "binocular",
+      "name": "Binocular",
+      "what": "Correlation & loudness",
+      "repo": "Binocular",
+      "kind": "plugin",
+      "icon": "resources/icons/binocular.png",
+      "manual": "https://dmajorsound.com/software/binocular/manual.html",
+      "mac": {
+        "pkg": "Install Binocular.pkg",
+        "uninstall": "Uninstall Binocular.pkg",
+        "receipt": "com.dmajorsound.binocular",
+        "bundle": "Binocular",
+        "formats": { "vst3": "vst3", "au": "au", "clap": "clap" }
+      },
+      "win": {
+        "appid": "{6B1E3C2A-8D4F-4B7A-9E21-B10C0A1A1000}",
+        "admin": true,
+        "bundle": "Binocular",
+        "formats": { "vst3": "vst3", "clap": "clap" }
+      }
+    },
+    {
+      "id": "olaaf",
+      "name": "OLAAF",
+      "what": "AAF import for REAPER",
+      "repo": "OLAAF",
+      "kind": "reaper",
+      "icon": "resources/icons/olaaf.png",
+      "manual": "https://dmajorsound.com/software/olaaf/manual.html",
+      "mac": {
+        "pkg": "Install OLAAF.pkg",
+        "uninstall": "Uninstall OLAAF.pkg",
+        "receipt": "com.dmajorsound.olaaf",
+        "file": "~/Library/Application Support/REAPER/UserPlugins/reaper_olaaf.dylib"
+      },
+      "win": {
+        "appid": "OLAAF",
+        "admin": false,
+        "file": "%APPDATA%\\REAPER\\UserPlugins\\reaper_olaaf.dll"
+      }
+    }
+  ],
+  "extras": [
+    {
+      "id": "enhance",
+      "tool": "alfred",
+      "title": "Alfred Enhance models (Restore, Sidon)",
+      "size": "about 340 MB",
+      "default": false,
+      "tip": "Alfred's offline Enhance models for a studio voice, worked out when you render. A large download. Restore comes under the OpenRAIL license, which you accept first.",
+      "license": {
+        "title": "License of the Enhance model Restore",
+        "intro": "This license covers the Restore model and the audio made with it, not Alfred itself. Your agreement counts only if you install the model.",
+        "text_url": "https://huggingface.co/audiojs/restore/resolve/main/LICENSE",
+        "page": "https://huggingface.co/audiojs/restore/blob/main/LICENSE"
+      }
+    },
+    {
+      "id": "roomservice",
+      "title": "Remove old Roomservice",
+      "default": true,
+      "tip": "Removes Roomservice and RoomservicePro, the old names of Ahh!, so your DAW doesn't list the same plug-in twice. Your projects and presets stay as they are."
+    },
+    {
+      "id": "manuals",
+      "title": "Manual links on the Desktop",
+      "default": true,
+      "tip": "Puts a folder \"dmajorsound Manuals\" on your Desktop with a link to the manual of every tool you install."
+    }
+  ]
+}
