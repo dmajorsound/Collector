@@ -1,12 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- Collector: an open C; six tools come in through its opening and meet in the middle of the icon (128,128) -->
   <rect x="8" y="8" width="240" height="240" rx="48" fill="#1f2024"/>
-  <!-- an open C ring: the tools come in through its opening and are collected in the middle -->
-  <path d="M176 82 A64 64 0 1 0 176 174" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round"/>
-  <g fill="none" stroke-width="7" stroke-linecap="round">
-    <path d="M236 96 C 200 100, 176 118, 132 128" stroke="#F2A65A"/>
-    <path d="M236 116 C 204 118, 176 124, 132 128" stroke="#F2A7C3"/>
-    <path d="M236 140 C 204 138, 176 132, 132 128" stroke="#8EC5F0"/>
-    <path d="M236 160 C 200 156, 176 138, 132 128" stroke="#9FD9A0"/>
+  <path d="M179.4 74.8 A74 74 0 1 0 179.4 181.2" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round"/>
+  <g fill="none" stroke-width="6.5" stroke-linecap="round">
+        <path d="M244 78 C 205 78, 170 100.5, 128 128" stroke="#FF6B6B"/>
+    <path d="M244 98 C 205 98, 170 111.5, 128 128" stroke="#FF9F43"/>
+    <path d="M244 118 C 205 118, 170 122.5, 128 128" stroke="#F5B93A"/>
+    <path d="M244 138 C 205 138, 170 133.5, 128 128" stroke="#4CC97A"/>
+    <path d="M244 158 C 205 158, 170 144.5, 128 128" stroke="#4DA3F7"/>
+    <path d="M244 178 C 205 178, 170 155.5, 128 128" stroke="#9B7BF7"/>
   </g>
-  <circle cx="124" cy="128" r="12" fill="#7fe0b4"/>
+  <circle cx="128" cy="128" r="11" fill="#fff"/>
 </svg>
