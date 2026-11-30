@@ -417,11 +417,8 @@ void MainComponent::paintFooter(juce::Graphics& g, juce::Rectangle<int> r) {
     g.setFont(L.sans(11.5f));
     g.setColour(p.sub);
     g.drawText("V " Q_VERSION_SHOWN " - developed with AI assistance", PAD, r.getY() + 1, 300, r.getHeight() - 1, juce::Justification::centredLeft, false);
-    // dmajorsound.com and the logo at the right edge
-    const auto logo = L.logo();
-    const float lh = 18.0f, lw = logo.isValid() ? lh * (float)logo.getWidth() / (float)logo.getHeight() : 0.0f;
-    const float lx = (float)(W - PAD) - lw;
-    if (logo.isValid()) g.drawImage(logo, { lx, (float)r.getCentreY() - lh / 2, lw, lh }, juce::RectanglePlacement::centred);
+    // dmajorsound.com at the right edge (the logo sits in the header, top right - only once)
+    const float lx = (float)(W - PAD) + 10.0f;
     g.setColour(hoverKind == site ? p.ink : p.sub);
     const float sw = juce::GlyphArrangement::getStringWidth(L.sans(11.5f), "dmajorsound.com");
     const float sx = lx - 10 - sw;
