@@ -7,7 +7,7 @@
 
 namespace q {
 
-static const char* kApi = "https://api.github.com/repos/dmajorsound/bundle_installer/releases?per_page=1";
+static const char* kApi = "https://api.github.com/repos/dmajorsound/Q_dmajorbundle/releases?per_page=1";
 
 SelfUpdate::SelfUpdate() : juce::Thread("Q self update") {
 #if JUCE_LINUX
@@ -59,7 +59,7 @@ void SelfUpdate::check() {
     if (auto* files = first["assets"].getArray())
         for (auto& f : *files) {
             const juce::String u = f["browser_download_url"].toString();
-            if (installerForThisSystem(u, "bundle_installer")) { a = u; break; }
+            if (installerForThisSystem(u, "Q_dmajorbundle")) { a = u; break; }
         }
     { std::lock_guard<std::mutex> l(mu); tg = t; pg = p; asset = a; }
     st = newerOut;

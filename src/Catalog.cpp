@@ -6,8 +6,8 @@
 
 namespace q {
 
-static const char* kList = "https://raw.githubusercontent.com/dmajorsound/bundle_installer/main/tools.json";
-static const char* kRaw = "https://raw.githubusercontent.com/dmajorsound/bundle_installer/main/";
+static const char* kList = "https://raw.githubusercontent.com/dmajorsound/Q_dmajorbundle/main/tools.json";
+static const char* kRaw = "https://raw.githubusercontent.com/dmajorsound/Q_dmajorbundle/main/";
 
 bool installerForThisSystem(const juce::String& url, const juce::String& repo) {
     if (!url.startsWith("https://github.com/dmajorsound/" + repo + "/releases/download/") || !trustedUrl(url)) return false;
