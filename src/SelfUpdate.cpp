@@ -7,9 +7,9 @@
 
 namespace q {
 
-static const char* kApi = "https://api.github.com/repos/dmajorsound/Q_dmajorbundle/releases?per_page=1";
+static const char* kApi = "https://api.github.com/repos/dmajorsound/Collector/releases?per_page=1";
 
-SelfUpdate::SelfUpdate() : juce::Thread("Q self update") {
+SelfUpdate::SelfUpdate() : juce::Thread("Collector self update") {
 #if JUCE_LINUX
     // test hook (Linux builds are not shipped): pretend that this release is out
     if (const char* t = std::getenv("Q_TEST_UPDATE")) { tg = t; st = newerOut; return; }
@@ -47,7 +47,7 @@ void SelfUpdate::run() {
     triggerAsyncUpdate();
 }
 
-// the newest Q release: accepted only with a plain tag newer than this Q and our own page and installer
+// the newest Collector release: accepted only with a plain tag newer than this Collector and our own page and installer
 void SelfUpdate::check() {
     juce::String body; int status = 0;
     if (!httpGet(kApi, body, status, 5000, [this] { return threadShouldExit(); })) { st = upToDate; return; }
@@ -59,7 +59,7 @@ void SelfUpdate::check() {
     if (auto* files = first["assets"].getArray())
         for (auto& f : *files) {
             const juce::String u = f["browser_download_url"].toString();
-            if (installerForThisSystem(u, "Q_dmajorbundle")) { a = u; break; }
+            if (installerForThisSystem(u, "Collector")) { a = u; break; }
         }
     { std::lock_guard<std::mutex> l(mu); tg = t; pg = p; asset = a; }
     st = newerOut;
@@ -70,7 +70,7 @@ void SelfUpdate::apply() {
     dir.deleteRecursively();
     dir.createDirectory();
     juce::String url; { std::lock_guard<std::mutex> l(mu); url = asset; }
-    const juce::File file = dir.getChildFile(url.endsWithIgnoreCase(".exe") ? "Q-setup.exe" : "Q.dmg");
+    const juce::File file = dir.getChildFile(url.endsWithIgnoreCase(".exe") ? "Collector-setup.exe" : "Collector.dmg");
     juce::String e;
     const bool ok = download(url, file, [this](double p) { { std::lock_guard<std::mutex> l(mu); prog = p; } triggerAsyncUpdate(); },
                              [this] { return threadShouldExit(); }, e);
@@ -78,7 +78,7 @@ void SelfUpdate::apply() {
     st = installing;
     triggerAsyncUpdate();
 #if JUCE_MAC
-    // mount, copy the new Q.app next to this one, swap them, start the new one
+    // mount, copy the new Collector.app next to this one, swap them, start the new one
     const juce::File mount = dir.getChildFile("mnt");
     mount.createDirectory();
     juce::ChildProcess att;
@@ -86,9 +86,9 @@ void SelfUpdate::apply() {
                                        mount.getFullPathName(), file.getFullPathName() }, 0) || !att.waitForProcessToFinish(60000)) {
         std::lock_guard<std::mutex> l(mu); err = "the download couldn't be opened"; st = failed; return;
     }
-    const juce::File fresh = mount.getChildFile("Q.app");
+    const juce::File fresh = mount.getChildFile("Collector.app");
     const juce::File me = juce::File::getSpecialLocation(juce::File::currentApplicationFile);
-    const juce::File staged = me.getSiblingFile("Q.app.new"), old = dir.getChildFile("Q-old.app");
+    const juce::File staged = me.getSiblingFile("Collector.app.new"), old = dir.getChildFile("Collector-old.app");
     bool swapped = false;
     if (fresh.isDirectory() && me.getFileExtension() == ".app" && me.getParentDirectory().hasWriteAccess()) {
         staged.deleteRecursively();
@@ -106,16 +106,16 @@ void SelfUpdate::apply() {
     juce::ChildProcess det;
     if (det.start(juce::StringArray { "/usr/bin/hdiutil", "detach", "-quiet", mount.getFullPathName() }, 0)) det.waitForProcessToFinish(30000);
     if (!swapped) {
-        // the folder isn't writable (or something went wrong): the disk image opens, the user drags Q over
+        // the folder isn't writable (or something went wrong): the disk image opens, the user drags Collector over
         juce::ChildProcess op;
         if (op.start(juce::StringArray { "/usr/bin/open", file.getFullPathName() }, 0)) op.waitForProcessToFinish(10000);
-        std::lock_guard<std::mutex> l(mu); err = "drag the new Q into Applications"; st = failed; return;
+        std::lock_guard<std::mutex> l(mu); err = "drag the new Collector into Applications"; st = failed; return;
     }
     juce::ChildProcess op;
     op.start(juce::StringArray { "/usr/bin/open", "-n", me.getFullPathName() }, 0);
     { std::lock_guard<std::mutex> l(mu); quitNow = true; }
 #elif JUCE_WINDOWS
-    // the new setup: quiet, it closes nothing but this Q (which quits now) and starts Q again when it's done
+    // the new setup: quiet, it closes nothing but this Collector (which quits now) and starts Collector again when it's done
     if (!file.startAsProcess("/SILENT /SUPPRESSMSGBOXES /NORESTART /SP-")) {
         std::lock_guard<std::mutex> l(mu); err = "the setup couldn't be started"; st = failed; return;
     }

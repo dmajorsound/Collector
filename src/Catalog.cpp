@@ -6,8 +6,8 @@
 
 namespace q {
 
-static const char* kList = "https://raw.githubusercontent.com/dmajorsound/Q_dmajorbundle/main/tools.json";
-static const char* kRaw = "https://raw.githubusercontent.com/dmajorsound/Q_dmajorbundle/main/";
+static const char* kList = "https://raw.githubusercontent.com/dmajorsound/Collector/main/tools.json";
+static const char* kRaw = "https://raw.githubusercontent.com/dmajorsound/Collector/main/";
 
 bool installerForThisSystem(const juce::String& url, const juce::String& repo) {
     if (!url.startsWith("https://github.com/dmajorsound/" + repo + "/releases/download/") || !trustedUrl(url)) return false;
@@ -24,7 +24,7 @@ bool installerForThisSystem(const juce::String& url, const juce::String& repo) {
 
 // ---- tools.json -------------------------------------------------------------------------------------------------
 // Every text from the list is checked: it ends up in the window, in file names and - on the Mac - in the one shell
-// script Q runs with administrator rights. What doesn't pass is left out.
+// script Collector runs with administrator rights. What doesn't pass is left out.
 
 static juce::String str(const juce::var& v, const char* key) { return v[key].toString().trim(); }
 
@@ -124,7 +124,7 @@ static juce::Image builtInIcon(const juce::String& id) {
     return {};
 }
 
-Catalog::Catalog() : juce::Thread("Q catalog") {
+Catalog::Catalog() : juce::Thread("Collector catalog") {
     // the built-in list first, so the window is never empty
     std::vector<ToolDef> t; std::vector<ExtraDef> e;
     parse(juce::String::fromUTF8(QData::tools_json, QData::tools_jsonSize), t, e);
@@ -166,7 +166,7 @@ void Catalog::run() {
         fetchRelease(t);
         triggerAsyncUpdate();
     }
-    // 3. icons of tools that came after this Q was built
+    // 3. icons of tools that came after this Collector was built
     for (auto& t : tools) {
         if (threadShouldExit()) return;
         bool have;

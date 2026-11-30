@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <rect x="8" y="8" width="240" height="240" rx="48" fill="#1f2024"/>
+  <!-- an open C ring: the tools come in through its opening and are collected in the middle -->
+  <path d="M176 82 A64 64 0 1 0 176 174" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round"/>
+  <g fill="none" stroke-width="7" stroke-linecap="round">
+    <path d="M236 96 C 200 100, 176 118, 132 128" stroke="#F2A65A"/>
+    <path d="M236 116 C 204 118, 176 124, 132 128" stroke="#F2A7C3"/>
+    <path d="M236 140 C 204 138, 176 132, 132 128" stroke="#8EC5F0"/>
+    <path d="M236 160 C 200 156, 176 138, 132 128" stroke="#9FD9A0"/>
+  </g>
+  <circle cx="124" cy="128" r="12" fill="#7fe0b4"/>
+</svg>

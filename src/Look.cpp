@@ -14,7 +14,7 @@ Look::Look() {
     semibold = face(QData::MulishSemiBold_ttf, QData::MulishSemiBold_ttfSize);
     bold     = face(QData::MulishBold_ttf, QData::MulishBold_ttfSize);
     monoFace = face(QData::RedHatMonoMedium_ttf, QData::RedHatMonoMedium_ttfSize);
-    qIconDrawable = juce::Drawable::createFromImageData(QData::Q_icon_svg, (size_t)QData::Q_icon_svgSize);
+    qIconDrawable = juce::Drawable::createFromImageData(QData::Collector_icon_svg, (size_t)QData::Collector_icon_svgSize);
     logoLight = juce::ImageFileFormat::loadFrom(QData::logo_png, (size_t)QData::logo_pngSize);
     logoDark  = juce::ImageFileFormat::loadFrom(QData::logodark_png, (size_t)QData::logodark_pngSize);
 

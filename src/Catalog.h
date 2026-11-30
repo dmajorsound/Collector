@@ -1,5 +1,5 @@
 #pragma once
-// What Q offers: the tool list (tools.json, read from GitHub on every start, the built-in copy when GitHub can't
+// What Collector offers: the tool list (tools.json, read from GitHub on every start, the built-in copy when GitHub can't
 // be reached), and for every tool its newest release on GitHub. Loads in the background; the window is told
 // (onChange, on the message thread) whenever something arrived.
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -16,7 +16,7 @@ struct OsDef {
     juce::String file;                    // other tools: the file that shows it is installed
     juce::String appid;                   // Windows: Inno Setup AppId (the uninstall key is "<appid>_is1")
     bool admin = true;                    // Windows: the setup needs administrator rights
-    std::map<juce::String, juce::String> formats;      // Q's format ("vst3", "au", "clap") -> the installer's choice
+    std::map<juce::String, juce::String> formats;      // Collector's format ("vst3", "au", "clap") -> the installer's choice
     juce::StringArray always;                          // choices that are always on (e.g. Alfred's neural engine)
     std::map<juce::String, juce::StringArray> extras;  // extra id -> the installer's choices it switches on
     juce::StringArray visibleWith;                     // Windows: with these extras the setup runs visibly
@@ -25,7 +25,7 @@ struct OsDef {
 
 struct ToolDef {
     juce::String id, name, what, repo, kind, iconPath, manual;
-    OsDef os;                             // the part for the system Q runs on
+    OsDef os;                             // the part for the system Collector runs on
     bool isPlugin() const { return kind == "plugin"; }
 };
 

@@ -1,5 +1,5 @@
 #pragma once
-// Q's two network calls: read a small text (GitHub's release list, tools.json, a license) and download a file.
+// Collector's two network calls: read a small text (GitHub's release list, tools.json, a license) and download a file.
 // Both only go to the places Util.h's trustedUrl allows, and both can be cancelled from another thread.
 #include <juce_core/juce_core.h>
 #include <functional>

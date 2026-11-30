@@ -4,9 +4,9 @@
 // picked formats and extras.
 //
 // Administrator rights are asked for once per run:
-//   macOS:   one shell script (written by Q, see Runner.cpp) runs all installers through `installer`, started with
+//   macOS:   one shell script (written by Collector, see Runner.cpp) runs all installers through `installer`, started with
 //            "do shell script ... with administrator privileges" - one password dialog
-//   Windows: Q starts a second copy of itself with administrator rights ("runas", one UAC prompt) that runs the
+//   Windows: Collector starts a second copy of itself with administrator rights ("runas", one UAC prompt) that runs the
 //            setups of the tools that need them; tools that don't (OLAAF) run without
 #include "Catalog.h"
 #include "Installed.h"
@@ -47,7 +47,7 @@ public:
     std::function<void()> onChange;  // message thread
     std::function<void()> onFinished;
 
-    // Windows: the copy of Q started with administrator rights runs this and quits (see Main.cpp)
+    // Windows: the copy of Collector started with administrator rights runs this and quits (see Main.cpp)
     static int runElevatedJobs(const juce::File& jobFile);
 
 private:
@@ -69,7 +69,7 @@ private:
 juce::String macInstallScript(const std::vector<PlanItem*>& items, const juce::Array<juce::File>& removeFiles,
                               const juce::File& dir, const juce::File& status, const juce::File& log);
 
-// the folder Q downloads into (its cache folder)
+// the folder Collector downloads into (its cache folder)
 juce::File workFolder();
 
 } // namespace q

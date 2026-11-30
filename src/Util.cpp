@@ -70,7 +70,7 @@ juce::String shellQuote(const juce::String& s) { return "'" + s.replace("'", "'\
 juce::PropertiesFile& settings() {
     static juce::PropertiesFile pf([] {
         juce::PropertiesFile::Options o;
-        o.applicationName = "Q"; o.folderName = "dmajorsound"; o.filenameSuffix = ".settings";
+        o.applicationName = "Collector"; o.folderName = "dmajorsound"; o.filenameSuffix = ".settings";
         o.osxLibrarySubFolder = "Application Support";
         return o;
     }());

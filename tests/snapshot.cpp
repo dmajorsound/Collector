@@ -1,4 +1,4 @@
-// Linux only, not shipped: draws Q's window in a few made-up states into PNG files, so the layout can be checked
+// Linux only, not shipped: draws Collector's window in a few made-up states into PNG files, so the layout can be checked
 // without a Mac or a PC.   q_snapshot <folder>
 #include "MainComponent.h"
 #include "Look.h"

@@ -15,7 +15,7 @@ namespace q {
 
 juce::File workFolder() {
 #if JUCE_MAC
-    return juce::File::getSpecialLocation(juce::File::userHomeDirectory).getChildFile("Library/Caches/com.dmajorsound.Q");
+    return juce::File::getSpecialLocation(juce::File::userHomeDirectory).getChildFile("Library/Caches/com.dmajorsound.Collector");
 #else
     return juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("dmajorsound-Q");
 #endif
@@ -23,9 +23,9 @@ juce::File workFolder() {
 
 static juce::File logFile() {
 #if JUCE_MAC
-    return juce::File::getSpecialLocation(juce::File::userHomeDirectory).getChildFile("Library/Logs/dmajorsound/Q.log");
+    return juce::File::getSpecialLocation(juce::File::userHomeDirectory).getChildFile("Library/Logs/dmajorsound/Collector.log");
 #else
-    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("dmajorsound/Q/Q.log");
+    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("dmajorsound/Collector/Collector.log");
 #endif
 }
 
@@ -36,7 +36,7 @@ static void logLine(const juce::String& s) {
     f.appendText(juce::Time::getCurrentTime().formatted("%Y-%m-%d %H:%M:%S  ") + s + "\n");
 }
 
-Runner::Runner() : juce::Thread("Q runner") {}
+Runner::Runner() : juce::Thread("Collector runner") {}
 Runner::~Runner() { stopRequested = true; cancelPendingUpdate(); stopThread(60000); }
 
 void Runner::start(const Plan& p) {
@@ -90,7 +90,7 @@ void Runner::run() {
 #endif
         { std::lock_guard<std::mutex> l(mu); cur = juce::String(i + 1) + " of " + juce::String(n) + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")) + it.tool.name + " " + shownVersion(it.release.tag); }
         const juce::String ext = it.release.asset.fromLastOccurrenceOf(".", true, false).toLowerCase();
-        const juce::File target = dir.getChildFile(it.tool.id + ext);     // (a name Q chose: nothing from the network)
+        const juce::File target = dir.getChildFile(it.tool.id + ext);     // (a name Collector chose: nothing from the network)
         set(it.tool.id, ItemStatus::downloading, 0.0);
         juce::String err;
         const bool ok = download(it.release.asset, target,
@@ -124,7 +124,7 @@ void Runner::run() {
     triggerAsyncUpdate();
 }
 
-// The status file the installer script (macOS) or the elevated copy of Q (Windows) writes, one line per step:
+// The status file the installer script (macOS) or the elevated copy of Collector (Windows) writes, one line per step:
 //   start <id> | ok <id> | fail <id> <reason>
 void Runner::readStatusFile(const juce::File& f, const std::vector<PlanItem*>& items) {
     for (auto& line : juce::StringArray::fromLines(f.loadFileAsString())) {
@@ -169,10 +169,10 @@ static bool writeChoices(const PlanItem& it, const juce::File& f) {
 juce::String macInstallScript(const std::vector<PlanItem*>& items, const juce::Array<juce::File>& removeFiles,
                               const juce::File& dir, const juce::File& status, const juce::File& log) {
     // The script is written out step by step, one block per tool: mount its disk image, run the package, unmount,
-    // and write one line to the status file Q reads.
+    // and write one line to the status file Collector reads.
     juce::String sh;
     sh << "#!/bin/sh\n"
-       << "# Written by Q (dmajorsound): installs the tools you picked, one after the other.\n"
+       << "# Written by Collector (dmajorsound): installs the tools you picked, one after the other.\n"
        << "# Runs once, with administrator rights, then this folder is deleted.\n"
        << "S=" << shellQuote(status.getFullPathName()) << "\n"
        << "L=" << shellQuote(log.getFullPathName()) << "\n";
@@ -224,18 +224,18 @@ bool Runner::installAll(const std::vector<PlanItem*>& items, const juce::File& d
     const juce::File log = logFile();
     log.getParentDirectory().createDirectory();
 
-    // Everything in the script that isn't Q's own text is quoted (shellQuote) and was checked before:
-    // ids (a-z, 0-9, dash), package names (letters, digits, space, . _ - !), Q's own file paths.
+    // Everything in the script that isn't Collector's own text is quoted (shellQuote) and was checked before:
+    // ids (a-z, 0-9, dash), package names (letters, digits, space, . _ - !), Collector's own file paths.
     const juce::String sh = macInstallScript(items, plan.removeFiles, dir, status, log);
 
     // Unix line endings: JUCE writes \r\n by default, and /bin/sh can't read that ("syntax error near unexpected token {")
-    if (!script.replaceWithText(sh, false, false, "\n")) { for (auto* it : items) set(it->tool.id, ItemStatus::failed, 0, "Q can't write to its cache folder"); return false; }
+    if (!script.replaceWithText(sh, false, false, "\n")) { for (auto* it : items) set(it->tool.id, ItemStatus::failed, 0, "Collector can't write to its cache folder"); return false; }
     logLine("install script: " + script.getFullPathName());
 
     // the password dialog: AppleScript's "do shell script ... with administrator privileges"
     const juce::String path = script.getFullPathName().replace("\\", "\\\\").replace("\"", "\\\"");
     const juce::String as = "do shell script \"/bin/sh \" & quoted form of \"" + path + "\" with administrator privileges "
-                            "with prompt \"Q wants to install the tools you picked. Quit your DAW first.\"";
+                            "with prompt \"Collector wants to install the tools you picked. Quit your DAW first.\"";
     juce::ChildProcess p;
     if (!p.start(juce::StringArray { "/usr/bin/osascript", "-e", as }, juce::ChildProcess::wantStdErr | juce::ChildProcess::wantStdOut)) {
         for (auto* it : items) set(it->tool.id, ItemStatus::failed, 0, "The installer couldn't be started");
@@ -262,7 +262,7 @@ bool Runner::installAll(const std::vector<PlanItem*>& items, const juce::File& d
 }
 
 #elif JUCE_WINDOWS
-// ---- Windows: the setups; those that need administrator rights through one elevated copy of Q -------------------
+// ---- Windows: the setups; those that need administrator rights through one elevated copy of Collector -------------------
 static juce::StringArray setupArgs(const PlanItem& it) {
     juce::StringArray a;
     if (!it.visible) a.addArray({ "/VERYSILENT", "/SUPPRESSMSGBOXES" });
@@ -291,7 +291,7 @@ static int runAndWait(const juce::String& exe, const juce::StringArray& args) {
 bool Runner::installAll(const std::vector<PlanItem*>& items, const juce::File& dir) {
     const juce::File status = dir.getChildFile("status.txt"), jobs = dir.getChildFile("jobs.json");
     status.replaceWithText({});
-    // the jobs for the elevated copy of Q, and the ones Q runs itself
+    // the jobs for the elevated copy of Collector, and the ones Collector runs itself
     juce::Array<juce::var> list;
     std::vector<PlanItem*> mine;
     for (auto* it : items) {
@@ -323,7 +323,7 @@ bool Runner::installAll(const std::vector<PlanItem*>& items, const juce::File& d
         root->setProperty("status", status.getFullPathName());
         root->setProperty("jobs", list);
         jobs.replaceWithText(juce::JSON::toString(juce::var(root)));
-        // a second copy of Q, with administrator rights: one UAC prompt for all of them
+        // a second copy of Collector, with administrator rights: one UAC prompt for all of them
         const juce::String self = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getFullPathName();
         const juce::String params = "--q-jobs \"" + jobs.getFullPathName() + "\"";
         SHELLEXECUTEINFOW sei {};
@@ -339,7 +339,7 @@ bool Runner::installAll(const std::vector<PlanItem*>& items, const juce::File& d
         } else refused = GetLastError() == ERROR_CANCELLED;
         readStatusFile(status, items);
     }
-    // the tools without administrator rights (OLAAF): Q runs them itself
+    // the tools without administrator rights (OLAAF): Collector runs them itself
     for (auto* it : mine) {
         if (stopRequested.load()) { set(it->tool.id, ItemStatus::cancelled); continue; }
         set(it->tool.id, ItemStatus::installing, 1.0);
@@ -361,7 +361,7 @@ int Runner::runElevatedJobs(const juce::File& jobFile) {
     const juce::var root = juce::JSON::parse(jobFile.loadFileAsString());
     const juce::File status(root["status"].toString());
     const juce::File folder = jobFile.getParentDirectory();
-    // only what Q itself put there: status file and setups in the job file's folder, removals of old Roomservice only
+    // only what Collector itself put there: status file and setups in the job file's folder, removals of old Roomservice only
     if (status.getParentDirectory() != folder) return 2;
     const auto step = [&status](const juce::String& s) { status.appendText(s + "\n"); };
     if (auto* jobs = root["jobs"].getArray())

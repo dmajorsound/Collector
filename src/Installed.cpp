@@ -15,7 +15,7 @@ std::map<juce::String, juce::File> pluginFolders(bool userLevel) {
     std::map<juce::String, juce::File> m;
 #if JUCE_WINDOWS
     juce::ignoreUnused(userLevel);
-    // C:\Program Files\Common Files\VST3 and \CLAP (Q itself is 64-bit, so this is the 64-bit folder)
+    // C:\Program Files\Common Files\VST3 and \CLAP (Collector itself is 64-bit, so this is the 64-bit folder)
     const juce::File common = juce::File::getSpecialLocation(juce::File::globalApplicationsDirectory)
                                   .getSiblingFile("Common Files");
     juce::File cf = juce::File(juce::SystemStats::getEnvironmentVariable("CommonProgramFiles", common.getFullPathName()));

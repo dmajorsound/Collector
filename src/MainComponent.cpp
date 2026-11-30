@@ -1,4 +1,4 @@
-// See MainComponent.h. Layout and colors follow the approved mockup (Q app mockup, 2026-11-29).
+// See MainComponent.h. Layout and colors follow the approved mockup (Collector app mockup, 2026-11-29).
 #include "MainComponent.h"
 #include "Look.h"
 #include "Util.h"
@@ -34,7 +34,7 @@ static juce::String formatHint(const juce::String& f) {
 namespace {
 struct Detector final : juce::Thread {
     Detector(std::vector<ToolDef> t, std::function<void(std::map<juce::String, InstalledInfo>, juce::Array<juce::File>)> done)
-        : juce::Thread("Q detect"), tools(std::move(t)), cb(std::move(done)) { startThread(juce::Thread::Priority::normal); }
+        : juce::Thread("Collector detect"), tools(std::move(t)), cb(std::move(done)) { startThread(juce::Thread::Priority::normal); }
     ~Detector() override { stopThread(20000); }
     void run() override {
         std::map<juce::String, InstalledInfo> r;
@@ -77,9 +77,9 @@ MainComponent::MainComponent(bool off) : offline(off) {
         doneLine = bad == 0 ? (ok > 0 ? "All done. Rescan your plug-ins in your DAW." : "Nothing was changed.")
                             : juce::String(bad) + (bad == 1 ? " step didn't work. " : " steps didn't work. ")
 #if JUCE_MAC
-                              + "Details: Library/Logs/dmajorsound/Q.log";
+                              + "Details: Library/Logs/dmajorsound/Collector.log";
 #else
-                              + "Details: %APPDATA%\\dmajorsound\\Q\\Q.log";
+                              + "Details: %APPDATA%\\dmajorsound\\Collector\\Collector.log";
 #endif
         detect();
         // (a Windows uninstaller may still be finishing: look once more a little later)
@@ -107,7 +107,7 @@ void MainComponent::setTestState(const Catalog::Snapshot& s, const std::map<juce
     snap = s; installed = inst; detecting = false;
     for (auto& x : snap.extras) extrasOn[x.id] = x.byDefault;
     mode = (Mode)m; runStatus = run; runLine = line;
-    if (mode == finished) doneLine = "1 step didn't work. Details: Library/Logs/dmajorsound/Q.log";
+    if (mode == finished) doneLine = "1 step didn't work. Details: Library/Logs/dmajorsound/Collector.log";
     runOrder.clear();
     for (auto& t : snap.tools) if (run.count(t.id)) runOrder.push_back(t.id);
     recomputeDefaults();
@@ -426,7 +426,7 @@ void MainComponent::paintFooter(juce::Graphics& g, juce::Rectangle<int> r) {
     g.drawText("dmajorsound.com", juce::Rectangle<float>(sx, (float)r.getY() + 1, sw + 2, (float)r.getHeight() - 1), juce::Justification::centredLeft, false);
     for (auto& h : hits) if (h.kind == site) h.r = juce::Rectangle<int>((int)sx, r.getY() + 6, (int)(W - PAD - sx), 22);
 
-    // Q's own update note, exactly like in the tools: light red dot, blinking, left of dmajorsound.com
+    // Collector's own update note, exactly like in the tools: light red dot, blinking, left of dmajorsound.com
     float rightGroup = sx;                   // where the right-hand part of the footer starts
     juce::String txt;
     SelfUpdate::State st = SelfUpdate::upToDate;
@@ -461,12 +461,15 @@ void MainComponent::paint(juce::Graphics& g) {
     const auto& p = L.pal();
     g.fillAll(p.bg);
 
-    // header: Q icon, name, subtitle, the refresh arrow
+    // header: Collector icon, name, subtitle, the refresh arrow
     if (auto* d = L.qIcon()) d->drawWithin(g, { (float)PAD, 16, 42, 42 }, juce::RectanglePlacement::centred, 1.0f);
-    // (no "Q" next to the Q icon - it would read "Q Q"): only the subtitle, centred on the icon
+    // the name, and below it what Collector does
     g.setColour(p.ink);
-    g.setFont(L.sans(17.0f, 600));
-    g.drawText("Gadget Specialist", PAD + 56, 16, 300, 42, juce::Justification::centredLeft, false);
+    g.setFont(L.sans(21.0f, 700));
+    g.drawText("Collector", PAD + 56, 15, 300, 26, juce::Justification::centredLeft, false);
+    g.setColour(p.sub);
+    g.setFont(L.sans(12.5f));
+    g.drawText("Every dmajorsound tool, always the newest", PAD + 56, 40, 330, 18, juce::Justification::centredLeft, false);
     const bool canRefresh = mode != running && !offline;
     {
         const auto logo = L.logo();
@@ -476,7 +479,7 @@ void MainComponent::paint(juce::Graphics& g) {
     g.setColour(p.line);
     g.fillRect(0, HEADER - 1, W, 1);
 
-    // the big update message (Q itself has a newer version)
+    // the big update message (Collector itself has a newer version)
     int y = HEADER;
     if (showBanner()) { paintBanner(g, { PAD, y + 16, W - 2 * PAD, UPDATE_BOX - 16 }); y += UPDATE_BOX; }
 
@@ -581,7 +584,7 @@ void MainComponent::paint(juce::Graphics& g) {
     } else {
         g.setColour(p.sub);
         g.setFont(L.sans(13.0f));
-        g.drawText(mode == running ? "Quit your DAW first. Q installs one tool after the other." : doneLine,
+        g.drawText(mode == running ? "Quit your DAW first. Collector installs one tool after the other." : doneLine,
                    PAD, y + 6, W - 2 * PAD, 30, juce::Justification::centredLeft, true);
         y += 44;
     }
@@ -657,10 +660,10 @@ juce::String MainComponent::hintFor(const Hit& h) const {
         case updateNote:
             if (!self) return {};
             if (self->state() == SelfUpdate::failed) return "The update didn't work: " + self->error() + ". Click to try again.";
-            return "Q " + shownVersion(self->tag()) + " is out. Click to download and install it - Q starts again by itself. Right-click: what's new.";
+            return "Collector " + shownVersion(self->tag()) + " is out. Click to download and install it - Collector starts again by itself. Right-click: what's new.";
         case site: return "Open dmajorsound.com/software.";
-        case bannerUpdate: return "Downloads the new Q and puts it in place. Q starts again by itself.";
-        case bannerLater: return "Hide this until Q starts again. The red note in the footer stays.";
+        case bannerUpdate: return "Downloads the new Collector and puts it in place. Collector starts again by itself.";
+        case bannerLater: return "Hide this until Collector starts again. The red note in the footer stays.";
         case bannerNotes: return "Open the release page: what's new in this version.";
         default: return {};
     }
@@ -800,7 +803,7 @@ void MainComponent::showRowMenu(int i) {
             juce::AlertWindow::showAsync(juce::MessageBoxOptions()
                 .withIconType(juce::MessageBoxIconType::QuestionIcon)
                 .withTitle("Uninstall " + t.name + "?")
-                .withMessage("Q removes " + t.name + " from this computer, in every format. Your projects and presets stay as they are.\n\nQuit your DAW first.")
+                .withMessage("Collector removes " + t.name + " from this computer, in every format. Your projects and presets stay as they are.\n\nQuit your DAW first.")
                 .withButton("Uninstall", 1).withButton("Cancel", 0).withAssociatedComponent(w.get()),
                 [w, t](int b) { if (b == 1 && w != nullptr) w->startUninstall(t); });
         }
@@ -850,7 +853,7 @@ public:
             juce::MessageManager::callAsync([w, ok, body] {
                 if (w == nullptr) return;
                 if (ok) { w->text.setText(body); w->accept.setEnabled(true); }
-                else w->text.setText("The license can't be loaded right now (no connection?). Without reading it, Q can't install the model. "
+                else w->text.setText("The license can't be loaded right now (no connection?). Without reading it, Collector can't install the model. "
                                      "Try again later, or read it online.");
             });
         });
@@ -956,7 +959,7 @@ void MainComponent::startUninstall(const ToolDef& t) {
 }
 
 // ---- the big update message ---------------------------------------------------------------------------------------
-// Shown under the header as soon as Q knows there's a newer Q - big and friendly, not just the small footer note.
+// Shown under the header as soon as Collector knows there's a newer Collector - big and friendly, not just the small footer note.
 bool MainComponent::showBanner() const {
     if (!self || bannerDismissed || mode == running) return false;
     const auto st = self->state();
@@ -972,7 +975,7 @@ void MainComponent::paintBanner(juce::Graphics& g, juce::Rectangle<int> r) {
     g.setColour(p.accent);
     g.drawRoundedRectangle(box.reduced(0.75f), 12.0f, 1.5f);
 
-    // the Q icon, then the words
+    // the Collector icon, then the words
     if (auto* d = L.qIcon()) d->drawWithin(g, { box.getX() + 16, box.getY() + 18, 44, 44 }, juce::RectanglePlacement::centred, 1.0f);
     const int tx = r.getX() + 16 + 56, tw = r.getWidth() - 16 - 56 - 16;
     const auto st = self->state();
@@ -980,20 +983,20 @@ void MainComponent::paintBanner(juce::Graphics& g, juce::Rectangle<int> r) {
     juce::String title, body;
     switch (st) {
         case SelfUpdate::downloading:
-            title = "Updating Q to " + v + juce::String(juce::CharPointer_UTF8(" \xe2\x80\xa6"));
-            body = "Downloading " + juce::String(juce::roundToInt(juce::jmax(0.0, self->progress()) * 100)) + "%. Q starts again by itself when it's done.";
+            title = "Updating Collector to " + v + juce::String(juce::CharPointer_UTF8(" \xe2\x80\xa6"));
+            body = "Downloading " + juce::String(juce::roundToInt(juce::jmax(0.0, self->progress()) * 100)) + "%. Collector starts again by itself when it's done.";
             break;
         case SelfUpdate::installing:
-            title = "Updating Q to " + v + juce::String(juce::CharPointer_UTF8(" \xe2\x80\xa6"));
-            body = "Putting the new Q in place. See you in a second.";
+            title = "Updating Collector to " + v + juce::String(juce::CharPointer_UTF8(" \xe2\x80\xa6"));
+            body = "Putting the new Collector in place. See you in a second.";
             break;
         case SelfUpdate::failed:
             title = "The update didn't work";
             body = "Reason: " + self->error() + ". Try again, or get it from the release page.";
             break;
         default:
-            title = "Good news: Q " + v + " is here!";
-            body = "New gadgets from the lab. One click and Q updates itself and starts again. Your tools stay as they are.";
+            title = "Good news: Collector " + v + " is here!";
+            body = "One click and Collector updates itself and starts again. Your tools stay as they are.";
             break;
     }
     g.setColour(p.ink);

@@ -1,6 +1,6 @@
 #pragma once
-// Small helpers used all over Q: version numbers, checks for text that comes from the network, quoting for the
-// one shell script Q writes on the Mac, and Q's settings file.
+// Small helpers used all over Collector: version numbers, checks for text that comes from the network, quoting for the
+// one shell script Collector writes on the Mac, and Collector's settings file.
 #include <juce_core/juce_core.h>
 #include <juce_data_structures/juce_data_structures.h>
 #include <vector>
@@ -22,7 +22,7 @@ bool plain(const juce::String& s, int maxLen, const char* extra);
 bool plainId(const juce::String& s);
 // a version tag: short, only letters, digits, dot, dash, underscore
 bool plainTag(const juce::String& t);
-// an address Q may open in the browser or download from: only these places, without odd characters
+// an address Collector may open in the browser or download from: only these places, without odd characters
 //   https://github.com/dmajorsound/...            release pages and release files
 //   https://dmajorsound.com/...                   manuals
 //   https://raw.githubusercontent.com/dmajorsound/ icons of new tools
@@ -32,7 +32,7 @@ bool trustedUrl(const juce::String& u);
 // quoting for /bin/sh: 'it'\''s' - safe for any text
 juce::String shellQuote(const juce::String& s);
 
-// Q's small settings file: dmajorsound/Q.settings in the user's application data
+// Collector's small settings file: dmajorsound/Collector.settings in the user's application data
 juce::PropertiesFile& settings();
 
 // "~/..." -> the home folder, "%APPDATA%\..." -> the roaming application data folder

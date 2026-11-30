@@ -1,7 +1,7 @@
 #pragma once
-// Q's look: the colors and fonts of the dmajorsound tools (Mulish + Red Hat Mono, built in), light and dark.
+// Collector's look: the colors and fonts of the dmajorsound tools (Mulish + Red Hat Mono, built in), light and dark.
 // Light is white with thin lines - no gray surfaces. The look follows the system unless the user picked one
-// (a click on the Q icon: System -> Dark -> Light).
+// (a click on the Collector icon: System -> Dark -> Light).
 #include <juce_gui_basics/juce_gui_basics.h>
 
 namespace q {
@@ -15,7 +15,7 @@ public:
     static Look& get();
     enum Mode { system = 0, dark = 1, light = 2 };
     Mode mode() const { return md; }
-    void setMode(Mode m);                       // (kept in Q's settings)
+    void setMode(Mode m);                       // (kept in Collector's settings)
     bool isDark() const;
     const Palette& pal() const { return isDark() ? darkPal : lightPal; }
     juce::String modeName() const;

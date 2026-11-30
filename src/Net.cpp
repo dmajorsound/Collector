@@ -4,7 +4,7 @@
 
 namespace q {
 
-static juce::String userAgent() { return "User-Agent: Q/" Q_VERSION_FULL " (dmajorsound)\r\n"; }
+static juce::String userAgent() { return "User-Agent: Collector/" Q_VERSION_FULL " (dmajorsound)\r\n"; }
 
 bool httpGetData(const juce::String& url, juce::MemoryBlock& data, int& status, int timeoutMs, const Cancelled& cancelled, int maxBytes) {
     status = 0;

@@ -1,5 +1,5 @@
 // Run by the GitHub build on macOS and Windows: downloads a tool installer that is already released, with exactly
-// the download code Q uses (Net.cpp), and checks that it arrived whole. If this fails, nothing is published.
+// the download code Collector uses (Net.cpp), and checks that it arrived whole. If this fails, nothing is published.
 //   q_download_test <release file address> <folder>
 #include "Net.h"
 #include <cstdio>

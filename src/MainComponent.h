@@ -1,5 +1,5 @@
 #pragma once
-// Q's one window: the tools with what's new and what's missing, the plug-in formats, the extras, the Install
+// Collector's one window: the tools with what's new and what's missing, the plug-in formats, the extras, the Install
 // button, and the footer every dmajorsound tool has. Everything is drawn here (no stock widgets), so it looks the
 // same on macOS and Windows.
 #include "Catalog.h"
@@ -79,7 +79,7 @@ private:
     std::map<juce::String, ItemStatus> runStatus;
     juce::String runLine, doneLine;
     bool testMode = false;
-    bool bannerDismissed = false;                   // "Later" on the big update message (until Q starts again)
+    bool bannerDismissed = false;                   // "Later" on the big update message (until Collector starts again)
     bool showBanner() const;
     void paintBanner(juce::Graphics& g, juce::Rectangle<int> r);
 
