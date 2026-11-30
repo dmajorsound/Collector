@@ -273,7 +273,7 @@ MainComponent::RowState MainComponent::rowState(int i) const {
         s.status = "Update"; s.from = verText(in->version); s.to = verText(rel->tag);
         return s;
     }
-    s.status = "Up to date"; s.statusColour = p.green;
+    s.status = "Up to date"; s.statusColour = p.green; s.check = true;
     return s;
 }
 
@@ -310,21 +310,50 @@ void MainComponent::paintRow(juce::Graphics& g, int i, juce::Rectangle<int> r) {
     if (icon.isValid()) g.drawImage(icon, iconR, juce::RectanglePlacement::centred);
     else { g.setColour(p.line); g.fillRoundedRectangle(iconR, 8.0f); }
 
-    // name and what it does
+    // line 1: name and what it does; line 2: what is installed on this computer
     const int textX = PAD + 34 + 12;
     const int right = W - PAD - CHECK_COL - 12;                         // the version column ends here
-    const int nameW = right - 150 - textX;
+    const int nameW = right - 160 - textX;
+    const auto nameFont = L.sans(15.0f, 700);
+    const float nw = juce::jmin((float)nameW, juce::GlyphArrangement::getStringWidth(nameFont, t.name) + 2);
     g.setColour(p.ink);
-    g.setFont(L.sans(15.0f, 700));
-    g.drawText(t.name, textX, r.getY() + 10, nameW, 20, juce::Justification::centredLeft, true);
+    g.setFont(nameFont);
+    g.drawText(t.name, juce::Rectangle<float>((float)textX, (float)r.getY() + 9, nw, 20), juce::Justification::centredLeft, true);
     g.setColour(p.sub);
     g.setFont(L.sans(12.5f));
-    g.drawText(t.what, textX, r.getY() + 29, nameW, 17, juce::Justification::centredLeft, true);
+    g.drawText(t.what, juce::Rectangle<float>((float)textX + nw + 8, (float)r.getY() + 10, (float)nameW - nw - 8, 20),
+               juce::Justification::centredLeft, true);
+    {
+        const auto iit = installed.find(t.id);
+        juce::String here;
+        juce::Colour hc = p.sub;
+        if (detecting || iit == installed.end()) here = juce::String(juce::CharPointer_UTF8("Looking for it on this computer \xe2\x80\xa6"));
+        else if (!iit->second.present) here = "Not on this computer";
+        else {
+            juce::StringArray f;
+            for (auto& x : iit->second.formats) f.add(formatLabel(x));
+            here = "Installed " + (iit->second.version.isNotEmpty() ? shownVersion(iit->second.version) : juce::String("(version unknown)"))
+                 + (f.isEmpty() ? juce::String() : juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")) + f.joinIntoString(", "));
+            hc = p.ink.withAlpha(0.75f);
+        }
+        g.setColour(hc);
+        g.setFont(L.sans(12.5f));
+        g.drawText(here, textX, r.getY() + 29, nameW + 40, 17, juce::Justification::centredLeft, true);
+    }
 
     // version (top) and status (below), right-aligned
-    g.setColour(p.ink);
-    g.setFont(L.mono(13.0f));
-    g.drawText(s.top, right - 220, r.getY() + 10, 220, 18, juce::Justification::centredRight, false);
+    {
+        const auto mf = L.mono(13.0f);
+        const float vw = juce::GlyphArrangement::getStringWidth(mf, s.top);
+        g.setColour(p.ink);
+        g.setFont(mf);
+        g.drawText(s.top, juce::Rectangle<float>((float)right - vw - 2, (float)r.getY() + 10, vw + 2, 18), juce::Justification::centredRight, false);
+        if (mode == picking && s.top.length() > 1) {
+            g.setColour(p.sub);
+            g.setFont(L.sans(11.5f));
+            g.drawText("newest", juce::Rectangle<float>((float)right - vw - 2 - 60, (float)r.getY() + 10, 54, 18), juce::Justification::centredRight, false);
+        }
+    }
     const auto font = L.sans(12.0f, 600);
     g.setFont(font);
     const int sy = r.getY() + 29;
@@ -440,6 +469,34 @@ void MainComponent::paint(juce::Graphics& g) {
     g.setColour(p.sub);
     g.setFont(L.sans(11.5f, 700));
     g.drawText("Tools", PAD, y + 12, 200, 16, juce::Justification::centredLeft, false);
+    if (mode == picking && !detecting) {
+        // the overview: how many are installed, how many have an update, how many are up to date
+        int inst = 0, upd = 0, ok = 0;
+        for (auto& t : snap.tools) {
+            const auto it = installed.find(t.id);
+            if (it == installed.end() || !it->second.present) continue;
+            inst++;
+            const auto rel = snap.releases.find(t.id);
+            if (rel == snap.releases.end() || rel->second.state != 1 || it->second.version.isEmpty()) continue;
+            if (newer(rel->second.tag, it->second.version)) upd++; else ok++;
+        }
+        const auto f = L.sans(11.5f, 700);
+        const juce::String a = juce::String(inst) + " installed", b = juce::String(ok) + " up to date",
+                           c = upd == 1 ? juce::String("1 update") : juce::String(upd) + " updates";
+        const juce::String dotSep = juce::String(juce::CharPointer_UTF8("   \xc2\xb7   "));
+        const float wc = juce::GlyphArrangement::getStringWidth(f, c), ws = juce::GlyphArrangement::getStringWidth(f, dotSep),
+                    wb = juce::GlyphArrangement::getStringWidth(f, b), wa = juce::GlyphArrangement::getStringWidth(f, a);
+        float x = (float)(W - PAD) - wc;
+        const float ty = (float)y + 12;
+        g.setFont(f);
+        g.setColour(upd > 0 ? p.redText : p.sub);
+        g.drawText(c, juce::Rectangle<float>(x, ty, wc + 2, 16), juce::Justification::centredLeft, false);
+        if (upd > 0) { g.setColour(p.red); g.fillEllipse(x - 11, ty + 4.5f, 7, 7); x -= 12; }
+        x -= ws; g.setColour(p.sub); g.drawText(dotSep, juce::Rectangle<float>(x, ty, ws + 2, 16), juce::Justification::centredLeft, false);
+        x -= wb; g.setColour(ok > 0 ? p.green : p.sub); g.drawText(b, juce::Rectangle<float>(x, ty, wb + 2, 16), juce::Justification::centredLeft, false);
+        x -= ws; g.setColour(p.sub); g.drawText(dotSep, juce::Rectangle<float>(x, ty, ws + 2, 16), juce::Justification::centredLeft, false);
+        x -= wa; g.setColour(p.ink); g.drawText(a, juce::Rectangle<float>(x, ty, wa + 2, 16), juce::Justification::centredLeft, false);
+    }
     y += SECTION;
     for (int i = 0; i < (int)snap.tools.size(); i++) { paintRow(g, i, { 0, y, W, ROW }); y += ROW; }
     if (snap.problem.isNotEmpty() && mode == picking) {
