@@ -11,6 +11,14 @@ static constexpr int W = 620, PAD = 20, HEADER = 74, SECTION = 32, ROW = 56, CHI
                      ACTION = 64, FOOTER = 34, BANNER = 40, CHECK_COL = 70,
                      UPDATE_BOX = 124;   // the big update message under the header
 
+// the dmajorsound logo top right in the header (36 high, like in the installers), and the refresh arrow left of it
+static juce::Rectangle<float> headerLogoBox() {
+    const auto logo = Look::get().logo();
+    const float h = 36.0f, w = logo.isValid() ? h * (float)logo.getWidth() / (float)logo.getHeight() : 0.0f;
+    return { (float)(W - PAD) - w, (float)(HEADER - h) / 2.0f, w, h };
+}
+static juce::Rectangle<int> refreshBox() { return { (int)headerLogoBox().getX() - 24 - 28, 23, 28, 28 }; }
+
 // a tool's version as shown: "1.4.0", "0.52 beta"
 static juce::String verText(const juce::String& v) { return v.isEmpty() ? juce::String(juce::String(juce::CharPointer_UTF8("\xe2\x80\x93"))) : shownVersion(v); }
 
@@ -186,7 +194,7 @@ juce::int64 MainComponent::pickedBytes() const {
 int MainComponent::layout() {
     hits.clear();
     hits.push_back({ { PAD, 16, 42, 42 }, qicon, 0 });
-    hits.push_back({ { W - PAD - 28, 23, 28, 28 }, refresh, 0 });
+    hits.push_back({ refreshBox(), refresh, 0 });
     int y = HEADER;
     if (showBanner()) {
         // buttons of the big update message: Update now, Later, What's new
@@ -476,7 +484,11 @@ void MainComponent::paint(juce::Graphics& g) {
     g.setFont(L.sans(12.5f));
     g.drawText("Gadget Specialist", PAD + 54, 40, 300, 18, juce::Justification::centredLeft, false);
     const bool canRefresh = mode != running && !offline;
-    drawRefresh(g, { (float)(W - PAD - 28), 23, 28, 28 }, (hoverKind == refresh && canRefresh ? p.ink : p.sub).withMultipliedAlpha(canRefresh ? 1.0f : 0.4f));
+    {
+        const auto logo = L.logo();
+        if (logo.isValid()) g.drawImage(logo, headerLogoBox(), juce::RectanglePlacement::centred);
+    }
+    drawRefresh(g, refreshBox().toFloat(), (hoverKind == refresh && canRefresh ? p.ink : p.sub).withMultipliedAlpha(canRefresh ? 1.0f : 0.4f));
     g.setColour(p.line);
     g.fillRect(0, HEADER - 1, W, 1);
 
