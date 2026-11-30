@@ -240,7 +240,7 @@ bool Runner::installAll(const std::vector<PlanItem*>& items, const juce::File& d
     const bool refused = said.contains("-128") || said.containsIgnoreCase("User canceled");
     if (said.isNotEmpty()) logLine("osascript: " + said.trim());
     // whatever didn't finish: cancelled (password dialog closed) or failed
-    for (auto& [id, s] : status())
+    for (auto& [id, s] : this->status())
         if (id != "manuals" && s.phase != ItemStatus::done && s.phase != ItemStatus::failed && s.phase != ItemStatus::cancelled)
             set(id, refused ? ItemStatus::cancelled : ItemStatus::failed, 0, refused ? "Cancelled" : "The installer didn't finish (see the log)");
     return !refused;
@@ -336,7 +336,7 @@ bool Runner::installAll(const std::vector<PlanItem*>& items, const juce::File& d
         logLine(it->tool.id + ": setup ended with " + juce::String(rc));
         set(it->tool.id, rc == 0 ? ItemStatus::done : ItemStatus::failed, 1.0, rc == 0 ? juce::String() : "The setup stopped with an error (" + juce::String(rc) + ")");
     }
-    for (auto& [id, s] : status())
+    for (auto& [id, s] : this->status())
         if (id != "manuals" && (s.phase == ItemStatus::waiting || s.phase == ItemStatus::installing))
             set(id, refused ? ItemStatus::cancelled : ItemStatus::failed, 0, refused ? "Cancelled" : "The setup didn't finish (see the log)");
     return !refused;

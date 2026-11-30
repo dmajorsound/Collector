@@ -83,7 +83,8 @@ MainComponent::MainComponent(bool off) : offline(off) {
 #endif
         detect();
         // (a Windows uninstaller may still be finishing: look once more a little later)
-        juce::Timer::callAfterDelay(6000, [w = juce::WeakReference<MainComponent>(this)] { if (w != nullptr && !w->runner.isRunning()) w->detect(); });
+        juce::WeakReference<MainComponent> weak(this);
+        juce::Timer::callAfterDelay(6000, [weak] { if (weak != nullptr && !weak->runner.isRunning()) weak->detect(); });
         relayout();
     };
     juce::Desktop::getInstance().addDarkModeSettingListener(this);
