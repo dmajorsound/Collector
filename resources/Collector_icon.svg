@@ -1,16 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-  <!-- Collector: an open C; six tools come in through its opening towards the dot in the middle of the icon (128,128) -->
+  <!-- Collector: an open C; six tools come in through its opening and run together in one tip, just before the
+       colorful dot in the middle of the icon (128,128) -->
   <rect x="8" y="8" width="240" height="240" rx="48" fill="#1f2024"/>
   <path d="M163.0 67.4 A70 70 0 1 0 163.0 188.6" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round"/>
   <g fill="none" stroke-width="5.5" stroke-linecap="round">
-    <path d="M244 92.0 C 204 92.0, 186 112.9, 152.0 112.9" stroke="#FF6B6B"/>
-    <path d="M244 106.4 C 204 106.4, 186 118.9, 152.0 118.9" stroke="#FF9F43"/>
-    <path d="M244 120.8 C 204 120.8, 186 125.0, 152.0 125.0" stroke="#F5B93A"/>
-    <path d="M244 135.2 C 204 135.2, 186 131.0, 152.0 131.0" stroke="#4CC97A"/>
-    <path d="M244 149.6 C 204 149.6, 186 137.1, 152.0 137.1" stroke="#4DA3F7"/>
-    <path d="M244 164.0 C 204 164.0, 186 143.1, 152.0 143.1" stroke="#9B7BF7"/>
+    <path d="M244 92.0 C 205 92.0, 178 111.8, 150 128" stroke="#FF6B6B"/>
+    <path d="M244 106.4 C 205 106.4, 178 118.3, 150 128" stroke="#FF9F43"/>
+    <path d="M244 120.8 C 205 120.8, 178 124.8, 150 128" stroke="#F5B93A"/>
+    <path d="M244 135.2 C 205 135.2, 178 131.2, 150 128" stroke="#4CC97A"/>
+    <path d="M244 149.6 C 205 149.6, 178 137.7, 150 128" stroke="#4DA3F7"/>
+    <path d="M244 164.0 C 205 164.0, 178 144.2, 150 128" stroke="#9B7BF7"/>
   </g>
-  <!-- the meeting point: colorful, one slice per line, with a little room before the lines -->
   <g>
     <path d="M128 128 L128.00 116.00 A12 12 0 0 1 138.39 122.00 Z" fill="#FF6B6B"/>
     <path d="M128 128 L138.39 122.00 A12 12 0 0 1 138.39 134.00 Z" fill="#FF9F43"/>
