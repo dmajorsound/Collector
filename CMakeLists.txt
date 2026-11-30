@@ -73,4 +73,12 @@ if(UNIX AND NOT APPLE)
     Q_VERSION_SHOWN="${Q_VERSION_SHOWN}" Q_VERSION_FULL="${PROJECT_VERSION}" JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0
     JUCE_USE_XRANDR=0 JUCE_USE_XINERAMA=0 JUCE_USE_XCURSOR=0 JUCE_USE_XINPUT=0)
   target_link_libraries(q_snapshot PRIVATE QData juce::juce_gui_extra PUBLIC juce::juce_recommended_config_flags)
+
+  # checks the macOS install script (syntax and a dry run with stand-ins), see tests/script_test.cpp
+  juce_add_console_app(q_script_test PRODUCT_NAME "q_script_test")
+  target_sources(q_script_test PRIVATE tests/script_test.cpp src/Runner.cpp src/Catalog.cpp src/Net.cpp src/Installed.cpp src/Util.cpp)
+  target_include_directories(q_script_test PRIVATE src)
+  target_compile_definitions(q_script_test PRIVATE Q_VERSION_FULL="0.0.0" JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0
+    JUCE_USE_XRANDR=0 JUCE_USE_XINERAMA=0 JUCE_USE_XCURSOR=0 JUCE_USE_XINPUT=0)
+  target_link_libraries(q_script_test PRIVATE QData juce::juce_gui_basics PUBLIC juce::juce_recommended_config_flags)
 endif()

@@ -152,8 +152,7 @@ void Runner::readStatusFile(const juce::File& f, const std::vector<PlanItem*>& i
     }
 }
 
-#if JUCE_MAC
-// ---- macOS: one script, one password ---------------------------------------------------------------------------
+// ---- macOS: the install script (built on every system, so the Linux test can check it) ------------------------
 // The choices file for `installer -applyChoiceChangesXML`: every choice the tool's installer has, on or off.
 static bool writeChoices(const PlanItem& it, const juce::File& f) {
     juce::String x = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
@@ -164,9 +163,61 @@ static bool writeChoices(const PlanItem& it, const juce::File& f) {
           << "<key>choiceAttribute</key><string>selected</string>"
           << "<key>choiceIdentifier</key><string>" << c << "</string></dict>\n";   // (ids: a-z, 0-9, dash only)
     x << "</array></plist>\n";
-    return f.replaceWithText(x);
+    return f.replaceWithText(x, false, false, "\n");   // (JUCE writes \r\n by default)
 }
 
+juce::String macInstallScript(const std::vector<PlanItem*>& items, const juce::Array<juce::File>& removeFiles,
+                              const juce::File& dir, const juce::File& status, const juce::File& log) {
+    // The script is written out step by step, one block per tool: mount its disk image, run the package, unmount,
+    // and write one line to the status file Q reads.
+    juce::String sh;
+    sh << "#!/bin/sh\n"
+       << "# Written by Q (dmajorsound): installs the tools you picked, one after the other.\n"
+       << "# Runs once, with administrator rights, then this folder is deleted.\n"
+       << "S=" << shellQuote(status.getFullPathName()) << "\n"
+       << "L=" << shellQuote(log.getFullPathName()) << "\n";
+    for (auto* it : items) {
+        const juce::String id = it->tool.id;   // (a-z, 0-9, dash: safe inside the echo lines below)
+        const juce::File dmg = dir.getChildFile(id + ".dmg");
+        const juce::String pkg = shellQuote(it->uninstall ? it->tool.os.uninstall : it->tool.os.pkg);
+        juce::String choices;
+        if (!it->uninstall && !it->known.isEmpty()) {
+            const juce::File cf = dir.getChildFile(id + "-choices.plist");
+            if (writeChoices(*it, cf)) choices = " -applyChoiceChangesXML " + shellQuote(cf.getFullPathName());
+        }
+        sh << "\n# ---- " << id << "\n"
+           << "echo \"start " << id << "\" >> \"$S\"\n"
+           << "M=$(/usr/bin/mktemp -d /tmp/q-mount.XXXXXX)\n"
+           << "if [ -z \"$M\" ]; then\n"
+           << "  echo \"fail " << id << " mount\" >> \"$S\"\n"
+           << "elif /usr/bin/hdiutil attach -nobrowse -noautoopen -noverify -quiet -mountpoint \"$M\" " << shellQuote(dmg.getFullPathName()) << " >> \"$L\" 2>&1; then\n"
+           << "  if [ ! -e \"$M\"/" << pkg << " ]; then\n"
+           << "    echo \"fail " << id << " missing\" >> \"$S\"\n"
+           << "  elif /usr/sbin/installer -pkg \"$M\"/" << pkg << " -target /" << choices << " >> \"$L\" 2>&1; then\n"
+           << "    echo \"ok " << id << "\" >> \"$S\"\n"
+           << "  else\n"
+           << "    echo \"fail " << id << " installer\" >> \"$S\"\n"
+           << "  fi\n"
+           << "  /usr/bin/hdiutil detach -quiet \"$M\" >/dev/null 2>&1 || /usr/bin/hdiutil detach -force -quiet \"$M\" >/dev/null 2>&1\n"
+           << "  rmdir \"$M\" 2>/dev/null\n"
+           << "else\n"
+           << "  rmdir \"$M\" 2>/dev/null\n"
+           << "  echo \"fail " << id << " mount\" >> \"$S\"\n"
+           << "fi\n";
+    }
+    if (!removeFiles.isEmpty()) {
+        sh << "\n# ---- the old Roomservice\n"
+           << "echo \"start roomservice\" >> \"$S\"\n";
+        for (auto& f : removeFiles) sh << "/bin/rm -rf " << shellQuote(f.getFullPathName()) << "\n";
+        sh << "/usr/bin/killall -9 AudioComponentRegistrar >/dev/null 2>&1\n"   // hosts read the Audio Unit list again
+           << "echo \"ok roomservice\" >> \"$S\"\n";
+    }
+    sh << "\necho \"end\" >> \"$S\"\nexit 0\n";
+    return sh;
+}
+
+#if JUCE_MAC
+// ---- macOS: one script, one password ---------------------------------------------------------------------------
 bool Runner::installAll(const std::vector<PlanItem*>& items, const juce::File& dir) {
     const juce::File status = dir.getChildFile("status.txt"), script = dir.getChildFile("install.sh");
     status.replaceWithText({});
@@ -175,46 +226,10 @@ bool Runner::installAll(const std::vector<PlanItem*>& items, const juce::File& d
 
     // Everything in the script that isn't Q's own text is quoted (shellQuote) and was checked before:
     // ids (a-z, 0-9, dash), package names (letters, digits, space, . _ - !), Q's own file paths.
-    juce::String sh;
-    sh << "#!/bin/sh\n"
-       << "# Written by Q (dmajorsound): installs the tools you picked, one after the other.\n"
-       << "# Runs once, with administrator rights, then this folder is deleted.\n"
-       << "S=" << shellQuote(status.getFullPathName()) << "\n"
-       << "L=" << shellQuote(log.getFullPathName()) << "\n"
-       << "step() { echo \"$1\" >> \"$S\"; }\n"
-       << "# run_pkg <id> <disk image> <package in it> [choices file]\n"
-       << "run_pkg() {\n"
-       << "  step \"start $1\"\n"
-       << "  M=$(/usr/bin/mktemp -d /tmp/q-mount.XXXXXX) || { step \"fail $1 mount\"; return; }\n"
-       << "  if ! /usr/bin/hdiutil attach -nobrowse -noautoopen -noverify -quiet -mountpoint \"$M\" \"$2\" >> \"$L\" 2>&1; then\n"
-       << "    rmdir \"$M\"; step \"fail $1 mount\"; return\n"
-       << "  fi\n"
-       << "  if [ ! -e \"$M/$3\" ]; then rc=99\n"
-       << "  elif [ -n \"$4\" ]; then /usr/sbin/installer -pkg \"$M/$3\" -target / -applyChoiceChangesXML \"$4\" >> \"$L\" 2>&1; rc=$?\n"
-       << "  else /usr/sbin/installer -pkg \"$M/$3\" -target / >> \"$L\" 2>&1; rc=$?\n"
-       << "  fi\n"
-       << "  /usr/bin/hdiutil detach -quiet \"$M\" >/dev/null 2>&1 || /usr/bin/hdiutil detach -force -quiet \"$M\" >/dev/null 2>&1\n"
-       << "  rmdir \"$M\" 2>/dev/null\n"
-       << "  if [ $rc -eq 0 ]; then step \"ok $1\"; elif [ $rc -eq 99 ]; then step \"fail $1 missing\"; else step \"fail $1 installer\"; fi\n"
-       << "}\n";
-    for (auto* it : items) {
-        const juce::File dmg = dir.getChildFile(it->tool.id + ".dmg");
-        juce::String choices;
-        if (!it->uninstall && !it->known.isEmpty()) {
-            const juce::File cf = dir.getChildFile(it->tool.id + "-choices.plist");
-            if (writeChoices(*it, cf)) choices = cf.getFullPathName();
-        }
-        sh << "run_pkg " << shellQuote(it->tool.id) << " " << shellQuote(dmg.getFullPathName()) << " "
-           << shellQuote(it->uninstall ? it->tool.os.uninstall : it->tool.os.pkg) << " " << shellQuote(choices) << "\n";
-    }
-    if (!plan.removeFiles.isEmpty()) {
-        sh << "step \"start roomservice\"\n";
-        for (auto& f : plan.removeFiles) sh << "/bin/rm -rf " << shellQuote(f.getFullPathName()) << "\n";
-        sh << "/usr/bin/killall -9 AudioComponentRegistrar >/dev/null 2>&1\n"   // hosts read the Audio Unit list again
-           << "step \"ok roomservice\"\n";
-    }
-    sh << "step \"end\"\nexit 0\n";
-    if (!script.replaceWithText(sh)) { for (auto* it : items) set(it->tool.id, ItemStatus::failed, 0, "Q can't write to its cache folder"); return false; }
+    const juce::String sh = macInstallScript(items, plan.removeFiles, dir, status, log);
+
+    // Unix line endings: JUCE writes \r\n by default, and /bin/sh can't read that ("syntax error near unexpected token {")
+    if (!script.replaceWithText(sh, false, false, "\n")) { for (auto* it : items) set(it->tool.id, ItemStatus::failed, 0, "Q can't write to its cache folder"); return false; }
     logLine("install script: " + script.getFullPathName());
 
     // the password dialog: AppleScript's "do shell script ... with administrator privileges"
@@ -404,7 +419,7 @@ void Runner::writeManualLinks() {
         ok = folder.getChildFile(base + ".webloc").replaceWithText(
                  "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
                  "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n"
-                 "<plist version=\"1.0\"><dict><key>URL</key><string>" + url + "</string></dict></plist>\n") && ok;
+                 "<plist version=\"1.0\"><dict><key>URL</key><string>" + url + "</string></dict></plist>\n", false, false, "\n") && ok;
 #endif
     }
     set("manuals", ok ? ItemStatus::done : ItemStatus::failed, 1.0, ok ? juce::String() : "The Desktop folder can't be written");

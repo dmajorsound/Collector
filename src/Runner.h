@@ -64,6 +64,11 @@ private:
     std::atomic<bool> running { false }, stopRequested { false };
 };
 
+// macOS: the shell script that installs the picked tools (run once with administrator rights). Also writes each
+// tool's choices file into dir.
+juce::String macInstallScript(const std::vector<PlanItem*>& items, const juce::Array<juce::File>& removeFiles,
+                              const juce::File& dir, const juce::File& status, const juce::File& log);
+
 // the folder Q downloads into (its cache folder)
 juce::File workFolder();
 

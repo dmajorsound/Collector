@@ -322,7 +322,7 @@ void MainComponent::paintRow(juce::Graphics& g, int i, juce::Rectangle<int> r) {
     // line 1: name and what it does; line 2: what is installed on this computer
     const int textX = PAD + 34 + 12;
     const int right = W - PAD - CHECK_COL - 12;                         // the version column ends here
-    const int nameW = right - 160 - textX;
+    const int nameW = right - 125 - textX;                              // (line 1 right: only "newest x.y")
     const auto nameFont = L.sans(15.0f, 700);
     const float nw = juce::jmin((float)nameW, juce::GlyphArrangement::getStringWidth(nameFont, t.name) + 2);
     g.setColour(p.ink);
@@ -453,19 +453,7 @@ void MainComponent::paintFooter(juce::Graphics& g, juce::Rectangle<int> r) {
         rightGroup = dot.getX();
     }
 
-    // "Dedicated to sound." - the dmajorsound line, in the middle of the space between the left and the right part
-    // (left out only when an update note leaves no room)
-    const juce::String motto = "Dedicated to sound.";
-    const auto mf = L.sans(11.5f, 600);
-    const float mw = juce::GlyphArrangement::getStringWidth(mf, motto);
-    const float leftEnd = (float)PAD + juce::GlyphArrangement::getStringWidth(L.sans(11.5f), "V " Q_VERSION_SHOWN " - developed with AI assistance");
-    const float gap = rightGroup - leftEnd;
-    if (gap >= mw + 32) {
-        g.setColour(p.ink);
-        g.setFont(mf);
-        g.drawText(motto, juce::Rectangle<float>(leftEnd + (gap - mw) / 2, (float)r.getY() + 1, mw + 2, (float)r.getHeight() - 1),
-                   juce::Justification::centredLeft, false);
-    }
+    juce::ignoreUnused(rightGroup);   // ("Dedicated to sound." moved to the window's title bar)
 }
 
 void MainComponent::paint(juce::Graphics& g) {

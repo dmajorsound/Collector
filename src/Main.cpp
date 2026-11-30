@@ -8,7 +8,8 @@ namespace q {
 
 class MainWindow final : public juce::DocumentWindow {
 public:
-    MainWindow() : juce::DocumentWindow("Q", Look::get().pal().bg, juce::DocumentWindow::closeButton | juce::DocumentWindow::minimiseButton) {
+    // the title bar: "Q - Gadget Specialist - Dedicated to sound."
+    MainWindow() : juce::DocumentWindow("Q - Gadget Specialist - Dedicated to sound.", Look::get().pal().bg, juce::DocumentWindow::closeButton | juce::DocumentWindow::minimiseButton) {
         setUsingNativeTitleBar(true);
         auto* mc = new MainComponent();
         mc->onQuitForUpdate = [] { juce::JUCEApplication::getInstance()->systemRequestedQuit(); };

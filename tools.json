@@ -5,7 +5,7 @@
     {
       "id": "ahh",
       "name": "Ahh!",
-      "what": "Room simulation · stereo, 5.1",
+      "what": "Room simulation · stereo, 5.1, Dolby Atmos",
       "repo": "Ahhh",
       "kind": "plugin",
       "icon": "resources/icons/ahh.png",
