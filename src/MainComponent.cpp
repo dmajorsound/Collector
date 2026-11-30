@@ -8,7 +8,8 @@ namespace q {
 
 // ---- sizes (logical pixels) ------------------------------------------------------------------------------------------
 static constexpr int W = 620, PAD = 20, HEADER = 74, SECTION = 32, ROW = 56, CHIPS = 36, EXTRA = 30,
-                     ACTION = 64, FOOTER = 34, BANNER = 40, CHECK_COL = 70;
+                     ACTION = 64, FOOTER = 34, BANNER = 40, CHECK_COL = 70,
+                     UPDATE_BOX = 124;   // the big update message under the header
 
 // a tool's version as shown: "1.4.0", "0.52 beta"
 static juce::String verText(const juce::String& v) { return v.isEmpty() ? juce::String(juce::String(juce::CharPointer_UTF8("\xe2\x80\x93"))) : shownVersion(v); }
@@ -50,7 +51,7 @@ MainComponent::MainComponent(bool off) : offline(off) {
         catalog->onChange = [this] { catalogChanged(); };
         snap = catalog->snapshot();
         self = std::make_unique<SelfUpdate>();
-        self->onChange = [this] { repaint(); };
+        self->onChange = [this] { relayout(); };
         self->onQuitForUpdate = [this] { if (onQuitForUpdate) onQuitForUpdate(); };
         detect();
     }
@@ -91,6 +92,9 @@ MainComponent::~MainComponent() {
 void MainComponent::setTestState(const Catalog::Snapshot& s, const std::map<juce::String, InstalledInfo>& inst, int m,
                                  const std::map<juce::String, ItemStatus>& run, const juce::String& line) {
     testMode = true;
+#if JUCE_LINUX
+    if (std::getenv("Q_TEST_UPDATE") != nullptr && !self) self = std::make_unique<SelfUpdate>();
+#endif
     snap = s; installed = inst; detecting = false;
     for (auto& x : snap.extras) extrasOn[x.id] = x.byDefault;
     mode = (Mode)m; runStatus = run; runLine = line;
@@ -183,7 +187,16 @@ int MainComponent::layout() {
     hits.clear();
     hits.push_back({ { PAD, 16, 42, 42 }, qicon, 0 });
     hits.push_back({ { W - PAD - 28, 23, 28, 28 }, refresh, 0 });
-    int y = HEADER + SECTION;
+    int y = HEADER;
+    if (showBanner()) {
+        // buttons of the big update message: Update now, Later, What's new
+        const int by = y + 16 + 58;   // (the row under the title and the text)
+        hits.push_back({ { W - PAD - 16 - 132, by, 132, 36 }, bannerUpdate, 0 });
+        hits.push_back({ { W - PAD - 16 - 132 - 10 - 86, by, 86, 36 }, bannerLater, 0 });
+        hits.push_back({ { PAD + 16 + 56, by + 8, 90, 22 }, bannerNotes, 0 });
+        y += UPDATE_BOX;
+    }
+    y += SECTION;
     for (int i = 0; i < (int)snap.tools.size(); i++) { hits.push_back({ { 0, y, W, ROW }, row, i }); y += ROW; }
     if (snap.problem.isNotEmpty() && mode == picking) y += BANNER;
     if (mode == picking) {
@@ -419,8 +432,11 @@ void MainComponent::paint(juce::Graphics& g) {
     g.setColour(p.line);
     g.fillRect(0, HEADER - 1, W, 1);
 
-    // tools
+    // the big update message (Q itself has a newer version)
     int y = HEADER;
+    if (showBanner()) { paintBanner(g, { PAD, y + 16, W - 2 * PAD, UPDATE_BOX - 16 }); y += UPDATE_BOX; }
+
+    // tools
     g.setColour(p.sub);
     g.setFont(L.sans(11.5f, 700));
     g.drawText("Tools", PAD, y + 12, 200, 16, juce::Justification::centredLeft, false);
@@ -571,6 +587,9 @@ juce::String MainComponent::hintFor(const Hit& h) const {
             if (self->state() == SelfUpdate::failed) return "The update didn't work: " + self->error() + ". Click to try again.";
             return "Q " + shownVersion(self->tag()) + " is out. Click to download and install it - Q starts again by itself. Right-click: what's new.";
         case site: return "Open dmajorsound.com/software.";
+        case bannerUpdate: return "Downloads the new Q and puts it in place. Q starts again by itself.";
+        case bannerLater: return "Hide this until Q starts again. The red note in the footer stays.";
+        case bannerNotes: return "Open the release page: what's new in this version.";
         default: return {};
     }
 }
@@ -649,6 +668,11 @@ void MainComponent::mouseUp(const juce::MouseEvent& e) {
             } else self->install();
             break;
         case site: openUrl("https://dmajorsound.com/software/"); break;
+        case bannerUpdate:
+            if (self && (self->state() == SelfUpdate::newerOut || self->state() == SelfUpdate::failed)) self->install();
+            break;
+        case bannerLater: bannerDismissed = true; relayout(); break;
+        case bannerNotes: if (self) openUrl(self->page()); break;
         default: break;
     }
 }
@@ -859,10 +883,90 @@ void MainComponent::startUninstall(const ToolDef& t) {
     relayout();
 }
 
+// ---- the big update message ---------------------------------------------------------------------------------------
+// Shown under the header as soon as Q knows there's a newer Q - big and friendly, not just the small footer note.
+bool MainComponent::showBanner() const {
+    if (!self || bannerDismissed || mode == running) return false;
+    const auto st = self->state();
+    return st == SelfUpdate::newerOut || st == SelfUpdate::downloading || st == SelfUpdate::installing || st == SelfUpdate::failed;
+}
+
+void MainComponent::paintBanner(juce::Graphics& g, juce::Rectangle<int> r) {
+    const auto& L = Look::get();
+    const auto& p = L.pal();
+    const auto box = r.toFloat();
+    // light: white with a blue frame (no tinted surfaces); dark: a little lighter than the window
+    if (L.isDark()) { g.setColour(p.accent.withAlpha(0.12f)); g.fillRoundedRectangle(box, 12.0f); }
+    g.setColour(p.accent);
+    g.drawRoundedRectangle(box.reduced(0.75f), 12.0f, 1.5f);
+
+    // the Q icon, then the words
+    if (auto* d = L.qIcon()) d->drawWithin(g, { box.getX() + 16, box.getY() + 18, 44, 44 }, juce::RectanglePlacement::centred, 1.0f);
+    const int tx = r.getX() + 16 + 56, tw = r.getWidth() - 16 - 56 - 16;
+    const auto st = self->state();
+    const juce::String v = shownVersion(self->tag());
+    juce::String title, body;
+    switch (st) {
+        case SelfUpdate::downloading:
+            title = "Updating Q to " + v + juce::String(juce::CharPointer_UTF8(" \xe2\x80\xa6"));
+            body = "Downloading " + juce::String(juce::roundToInt(juce::jmax(0.0, self->progress()) * 100)) + "%. Q starts again by itself when it's done.";
+            break;
+        case SelfUpdate::installing:
+            title = "Updating Q to " + v + juce::String(juce::CharPointer_UTF8(" \xe2\x80\xa6"));
+            body = "Putting the new Q in place. See you in a second.";
+            break;
+        case SelfUpdate::failed:
+            title = "The update didn't work";
+            body = "Reason: " + self->error() + ". Try again, or get it from the release page.";
+            break;
+        default:
+            title = "Good news: Q " + v + " is here!";
+            body = "New gadgets from the lab. One click and Q updates itself and starts again. Your tools stay as they are.";
+            break;
+    }
+    g.setColour(p.ink);
+    g.setFont(L.sans(18.0f, 700));
+    g.drawText(title, tx, r.getY() + 12, tw, 24, juce::Justification::centredLeft, true);
+    g.setColour(p.ink.withAlpha(0.8f));
+    g.setFont(L.sans(13.0f));
+    g.drawFittedText(body, tx, r.getY() + 36, tw, 18, juce::Justification::centredLeft, 1, 0.9f);
+
+    const bool busy = st == SelfUpdate::downloading || st == SelfUpdate::installing;
+    for (auto& h : hits) {
+        if (h.kind == bannerNotes) {
+            g.setColour(hoverKind == bannerNotes ? p.ink : p.accent);
+            g.setFont(L.sans(13.0f, 600));
+            g.drawText("What's new", h.r, juce::Justification::centredLeft, false);
+        }
+        if (h.kind == bannerLater && !busy) {
+            g.setColour(hoverKind == bannerLater ? p.ink : p.sub);
+            g.setFont(L.sans(14.0f, 600));
+            g.drawText("Later", h.r, juce::Justification::centred, false);
+        }
+        if (h.kind == bannerUpdate) {
+            const auto b = h.r.toFloat();
+            if (busy) {
+                // a progress bar in place of the button
+                const auto bar = b.withSizeKeepingCentre(b.getWidth(), 6);
+                g.setColour(p.barBg); g.fillRoundedRectangle(bar, 3);
+                g.setColour(p.accent);
+                const double v2 = st == SelfUpdate::installing ? 1.0 : juce::jmax(0.0, self->progress());
+                g.fillRoundedRectangle(bar.withWidth((float)(bar.getWidth() * v2)), 3);
+            } else {
+                g.setColour(p.accent.withMultipliedAlpha(hoverKind == bannerUpdate ? 0.88f : 1.0f));
+                g.fillRoundedRectangle(b, 8.0f);
+                g.setColour(juce::Colours::white);
+                g.setFont(L.sans(14.0f, 700));
+                g.drawText(st == SelfUpdate::failed ? "Try again" : "Update now", h.r, juce::Justification::centred, false);
+            }
+        }
+    }
+}
+
 void MainComponent::timerCallback() {
     // the update note blinks every 0.7 s; progress and the busy bar move
     if (++blinkTicks >= 7) { blinkTicks = 0; blinkOn = !blinkOn; if (self && self->state() == SelfUpdate::newerOut) repaint(); }
-    if (mode == running) repaint();
+    if (mode == running || (self && (self->state() == SelfUpdate::downloading || self->state() == SelfUpdate::installing))) repaint();
 }
 
 } // namespace q

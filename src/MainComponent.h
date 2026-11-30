@@ -29,7 +29,7 @@ public:
 
 private:
     enum Mode { picking, running, finished };
-    enum Kind { none, row, qicon, refresh, chip, extra, button, updateNote, site };
+    enum Kind { none, row, qicon, refresh, chip, extra, button, updateNote, site, bannerUpdate, bannerLater, bannerNotes };
     struct Hit { juce::Rectangle<int> r; Kind kind; int index; };
 
     void timerCallback() override;
@@ -79,6 +79,9 @@ private:
     std::map<juce::String, ItemStatus> runStatus;
     juce::String runLine, doneLine;
     bool testMode = false;
+    bool bannerDismissed = false;                   // "Later" on the big update message (until Q starts again)
+    bool showBanner() const;
+    void paintBanner(juce::Graphics& g, juce::Rectangle<int> r);
 
     std::vector<Hit> hits;
     int hoverIndex = -1;
