@@ -15,7 +15,7 @@ FONTS = os.path.join(ROOT, "resources", "fonts")
 ICON = Image.open(os.path.join(ROOT, "resources", "Q_icon_1024.png")).convert("RGBA")
 LOGO = Image.open(os.path.join(ROOT, "resources", "logo.png")).convert("RGBA")
 BLUE, LINE, TEXT, GREY = (74, 144, 217), (228, 229, 232), (27, 28, 31), (118, 120, 129)
-NAME, SUB = "Q", "Your tools, fresh from the lab"
+NAME, SUB = "Q", "Gadget Specialist"
 
 def icon(px):
     return ICON.resize((px, px), Image.LANCZOS)

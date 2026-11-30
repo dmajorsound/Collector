@@ -413,7 +413,7 @@ void MainComponent::paint(juce::Graphics& g) {
     g.drawText("Q", PAD + 54, 17, 200, 24, juce::Justification::centredLeft, false);
     g.setColour(p.sub);
     g.setFont(L.sans(12.5f));
-    g.drawText("Your tools, fresh from the lab", PAD + 54, 40, 300, 18, juce::Justification::centredLeft, false);
+    g.drawText("Gadget Specialist", PAD + 54, 40, 300, 18, juce::Justification::centredLeft, false);
     const bool canRefresh = mode != running && !offline;
     drawRefresh(g, { (float)(W - PAD - 28), 23, 28, 28 }, (hoverKind == refresh && canRefresh ? p.ink : p.sub).withMultipliedAlpha(canRefresh ? 1.0f : 0.4f));
     g.setColour(p.line);

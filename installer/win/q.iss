@@ -52,7 +52,7 @@ Name: "{autodesktop}\Q"; Filename: "{app}\Q.exe"; Tasks: desktopicon
 Filename: "{app}\Q.exe"; Description: "Open Q now"; Flags: nowait postinstall
 
 [Messages]
-WelcomeLabel1=Q%nYour tools, fresh from the lab
+WelcomeLabel1=Q%nGadget Specialist
 WelcomeLabel2=Q installs and updates the dmajorsound tools - Ahh!, Alfred, Binocular and OLAAF - fresh from GitHub.
 
 [Code]
@@ -60,7 +60,7 @@ WelcomeLabel2=Q installs and updates the dmajorsound tools - Ahh!, Alfred, Binoc
 
 procedure InitializeWizard();
 begin
-  BrandWelcome('Q - Your tools, fresh from the lab',
+  BrandWelcome('Q - Gadget Specialist',
     'Q installs and updates the dmajorsound tools - Ahh!, Alfred, Binocular and OLAAF - always in their newest version, fresh from GitHub.' + #13#10 + #13#10 +
     'Q needs an internet connection.');
 end;

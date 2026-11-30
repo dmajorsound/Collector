@@ -1,4 +1,4 @@
-## Q VERSION – your tools, fresh from the lab
+## Q VERSION – Gadget Specialist
 
 Q installs and updates the dmajorsound tools – **Ahh!**, **Alfred**, **Binocular** and **OLAAF** – always in their newest version, straight from GitHub. Pick the tools, the plug-in formats (VST3, AU, CLAP) and the extras, click Install, done. Q shows what's new and what's missing every time you open it, and tells you when Q itself has an update.
 
