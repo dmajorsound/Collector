@@ -421,26 +421,45 @@ void MainComponent::paintFooter(juce::Graphics& g, juce::Rectangle<int> r) {
     for (auto& h : hits) if (h.kind == site) h.r = juce::Rectangle<int>((int)sx, r.getY() + 6, (int)(W - PAD - sx), 22);
 
     // Q's own update note, exactly like in the tools: light red dot, blinking, left of dmajorsound.com
-    if (!self) return;
-    const auto st = self->state();
+    float rightGroup = sx;                   // where the right-hand part of the footer starts
     juce::String txt;
-    const juce::String v = shownVersion(self->tag());
-    switch (st) {
-        case SelfUpdate::newerOut:    txt = v + " is out"; break;
-        case SelfUpdate::downloading: txt = "Downloading " + v + juce::String(juce::CharPointer_UTF8(" \xe2\x80\xa6 ")) + juce::String(juce::roundToInt(juce::jmax(0.0, self->progress()) * 100)) + "%"; break;
-        case SelfUpdate::installing:  txt = "Installing " + v + juce::String(juce::CharPointer_UTF8(" \xe2\x80\xa6")); break;
-        case SelfUpdate::failed:      txt = "Update failed"; break;
-        default: break;
+    SelfUpdate::State st = SelfUpdate::upToDate;
+    if (self) {
+        st = self->state();
+        const juce::String v = shownVersion(self->tag());
+        switch (st) {
+            case SelfUpdate::newerOut:    txt = v + " is out"; break;
+            case SelfUpdate::downloading: txt = "Downloading " + v + juce::String(juce::CharPointer_UTF8(" \xe2\x80\xa6 ")) + juce::String(juce::roundToInt(juce::jmax(0.0, self->progress()) * 100)) + "%"; break;
+            case SelfUpdate::installing:  txt = "Installing " + v + juce::String(juce::CharPointer_UTF8(" \xe2\x80\xa6")); break;
+            case SelfUpdate::failed:      txt = "Update failed"; break;
+            default: break;
+        }
     }
-    if (txt.isEmpty()) return;
-    const float tw = juce::GlyphArrangement::getStringWidth(L.sans(11.5f), txt);
-    const float tx = sx - 18 - tw;
-    g.setColour(p.redText);
-    g.drawText(txt, juce::Rectangle<float>(tx, (float)r.getY() + 1, tw + 2, (float)r.getHeight() - 1), juce::Justification::centredLeft, false);
-    const juce::Rectangle<float> dot(tx - 12, (float)r.getCentreY() - 3.5f, 7, 7);
-    if (st == SelfUpdate::downloading || st == SelfUpdate::installing) { g.setColour(p.red); g.drawEllipse(dot.expanded(0.5f), 1.4f); }
-    else if (blinkOn || st == SelfUpdate::failed) { g.setColour(p.red); g.fillEllipse(dot); }
-    for (auto& h : hits) if (h.kind == updateNote) h.r = juce::Rectangle<int>((int)dot.getX() - 4, r.getY() + 6, (int)(tw + 20), 22);
+    if (txt.isNotEmpty()) {
+        const float tw = juce::GlyphArrangement::getStringWidth(L.sans(11.5f), txt);
+        const float tx = sx - 18 - tw;
+        g.setColour(p.redText);
+        g.drawText(txt, juce::Rectangle<float>(tx, (float)r.getY() + 1, tw + 2, (float)r.getHeight() - 1), juce::Justification::centredLeft, false);
+        const juce::Rectangle<float> dot(tx - 12, (float)r.getCentreY() - 3.5f, 7, 7);
+        if (st == SelfUpdate::downloading || st == SelfUpdate::installing) { g.setColour(p.red); g.drawEllipse(dot.expanded(0.5f), 1.4f); }
+        else if (blinkOn || st == SelfUpdate::failed) { g.setColour(p.red); g.fillEllipse(dot); }
+        for (auto& h : hits) if (h.kind == updateNote) h.r = juce::Rectangle<int>((int)dot.getX() - 4, r.getY() + 6, (int)(tw + 20), 22);
+        rightGroup = dot.getX();
+    }
+
+    // "Dedicated to sound." - the dmajorsound line, in the middle of the space between the left and the right part
+    // (left out only when an update note leaves no room)
+    const juce::String motto = "Dedicated to sound.";
+    const auto mf = L.sans(11.5f, 600);
+    const float mw = juce::GlyphArrangement::getStringWidth(mf, motto);
+    const float leftEnd = (float)PAD + juce::GlyphArrangement::getStringWidth(L.sans(11.5f), "V " Q_VERSION_SHOWN " - developed with AI assistance");
+    const float gap = rightGroup - leftEnd;
+    if (gap >= mw + 32) {
+        g.setColour(p.ink);
+        g.setFont(mf);
+        g.drawText(motto, juce::Rectangle<float>(leftEnd + (gap - mw) / 2, (float)r.getY() + 1, mw + 2, (float)r.getHeight() - 1),
+                   juce::Justification::centredLeft, false);
+    }
 }
 
 void MainComponent::paint(juce::Graphics& g) {
