@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
   <!-- Collector: an open C; six tools come in through its opening and meet in the middle of the icon (128,128) -->
   <rect x="8" y="8" width="240" height="240" rx="48" fill="#1f2024"/>
-  <path d="M179.4 74.8 A74 74 0 1 0 179.4 181.2" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round"/>
-  <g fill="none" stroke-width="6.5" stroke-linecap="round">
-        <path d="M244 78 C 205 78, 170 100.5, 128 128" stroke="#FF6B6B"/>
-    <path d="M244 98 C 205 98, 170 111.5, 128 128" stroke="#FF9F43"/>
-    <path d="M244 118 C 205 118, 170 122.5, 128 128" stroke="#F5B93A"/>
-    <path d="M244 138 C 205 138, 170 133.5, 128 128" stroke="#4CC97A"/>
-    <path d="M244 158 C 205 158, 170 144.5, 128 128" stroke="#4DA3F7"/>
-    <path d="M244 178 C 205 178, 170 155.5, 128 128" stroke="#9B7BF7"/>
+  <path d="M163.0 67.4 A70 70 0 1 0 163.0 188.6" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round"/>
+  <g fill="none" stroke-width="6" stroke-linecap="round">
+    <path d="M244 92.0 C 205 92.0, 172 110.0, 128 128" stroke="#FF6B6B"/>
+    <path d="M244 106.4 C 205 106.4, 172 117.2, 128 128" stroke="#FF9F43"/>
+    <path d="M244 120.8 C 205 120.8, 172 124.4, 128 128" stroke="#F5B93A"/>
+    <path d="M244 135.2 C 205 135.2, 172 131.6, 128 128" stroke="#4CC97A"/>
+    <path d="M244 149.6 C 205 149.6, 172 138.8, 128 128" stroke="#4DA3F7"/>
+    <path d="M244 164.0 C 205 164.0, 172 146.0, 128 128" stroke="#9B7BF7"/>
   </g>
   <circle cx="128" cy="128" r="11" fill="#fff"/>
 </svg>
