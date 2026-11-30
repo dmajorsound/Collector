@@ -61,7 +61,7 @@ Name: "{autodesktop}\Collector"; Filename: "{app}\Collector.exe"; Tasks: desktop
 Filename: "{app}\Collector.exe"; Description: "Open Collector now"; Flags: nowait postinstall
 
 [Messages]
-WelcomeLabel1=Collector%nEvery dmajorsound tool, always the newest
+WelcomeLabel1=Collector%ndmajor tools in one place.
 WelcomeLabel2=Collector installs and updates the dmajorsound tools - Ahh!, Alfred, Binocular and OLAAF - fresh from GitHub.
 
 [Code]
@@ -69,7 +69,7 @@ WelcomeLabel2=Collector installs and updates the dmajorsound tools - Ahh!, Alfre
 
 procedure InitializeWizard();
 begin
-  BrandWelcome('Collector - every dmajorsound tool, always the newest',
+  BrandWelcome('Collector - dmajor tools in one place.',
     'Collector installs and updates the dmajorsound tools - Ahh!, Alfred, Binocular and OLAAF - always in their newest version, fresh from GitHub.' + #13#10 + #13#10 +
     'Collector needs an internet connection.');
 end;

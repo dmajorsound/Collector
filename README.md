@@ -1,4 +1,4 @@
-# Collector – Every dmajorsound tool, always the newest
+# Collector – dmajor tools in one place.
 
 Collector installs and updates the dmajorsound tools – Ahh!, Alfred, Binocular, OLAAF – always in their newest version,
 straight from each tool's GitHub release. One small app for macOS and Windows, in the look of the tools.

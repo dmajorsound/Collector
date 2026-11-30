@@ -469,7 +469,7 @@ void MainComponent::paint(juce::Graphics& g) {
     g.drawText("Collector", PAD + 56, 15, 300, 26, juce::Justification::centredLeft, false);
     g.setColour(p.sub);
     g.setFont(L.sans(12.5f));
-    g.drawText("Every dmajorsound tool, always the newest", PAD + 56, 40, 330, 18, juce::Justification::centredLeft, false);
+    g.drawText("dmajor tools in one place.", PAD + 56, 40, 330, 18, juce::Justification::centredLeft, false);
     const bool canRefresh = mode != running && !offline;
     {
         const auto logo = L.logo();

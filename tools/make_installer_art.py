@@ -15,7 +15,7 @@ FONTS = os.path.join(ROOT, "resources", "fonts")
 ICON = Image.open(os.path.join(ROOT, "resources", "Collector_icon_1024.png")).convert("RGBA")
 LOGO = Image.open(os.path.join(ROOT, "resources", "logo.png")).convert("RGBA")
 BLUE, LINE, TEXT, GREY = (74, 144, 217), (228, 229, 232), (27, 28, 31), (118, 120, 129)
-NAME, SUB = "Collector", "Every dmajorsound tool, always the newest"
+NAME, SUB = "Collector", "dmajor tools in one place."
 
 def icon(px):
     return ICON.resize((px, px), Image.LANCZOS)

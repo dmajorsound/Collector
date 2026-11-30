@@ -1,4 +1,4 @@
-## Collector VERSION – Every dmajorsound tool, always the newest
+## Collector VERSION – dmajor tools in one place.
 
 Collector installs and updates the dmajorsound tools – **Ahh!**, **Alfred**, **Binocular** and **OLAAF** – always in their newest version, straight from GitHub. Pick the tools, the plug-in formats (VST3, AU, CLAP) and the extras, click Install, done. Collector shows what's new and what's missing every time you open it, and tells you when Collector itself has an update.
 
