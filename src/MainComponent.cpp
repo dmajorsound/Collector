@@ -474,12 +474,10 @@ void MainComponent::paint(juce::Graphics& g) {
 
     // header: Q icon, name, subtitle, the refresh arrow
     if (auto* d = L.qIcon()) d->drawWithin(g, { (float)PAD, 16, 42, 42 }, juce::RectanglePlacement::centred, 1.0f);
+    // (no "Q" next to the Q icon - it would read "Q Q"): only the subtitle, centred on the icon
     g.setColour(p.ink);
-    g.setFont(L.sans(21.0f, 700));
-    g.drawText("Q", PAD + 54, 17, 200, 24, juce::Justification::centredLeft, false);
-    g.setColour(p.sub);
-    g.setFont(L.sans(12.5f));
-    g.drawText("Gadget Specialist", PAD + 54, 40, 300, 18, juce::Justification::centredLeft, false);
+    g.setFont(L.sans(17.0f, 600));
+    g.drawText("Gadget Specialist", PAD + 56, 16, 300, 42, juce::Justification::centredLeft, false);
     const bool canRefresh = mode != running && !offline;
     {
         const auto logo = L.logo();

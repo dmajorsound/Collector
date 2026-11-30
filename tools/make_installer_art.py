@@ -28,10 +28,8 @@ def dmg(s):                        # s = 1 or 2 (Retina)
     u = lambda v: int(round(v * S))
     # Q icon, name, subtitle, rule
     ic = icon(u(30)); im.paste(ic, (u(24), u(19)), ic)
-    tf, sf = f("Bold", 21), f("Regular", 13)
-    d.text((u(64), u(34)), NAME, font=tf, fill=TEXT, anchor="lm")
-    tw = d.textlength(NAME, font=tf)
-    d.text((u(64) + tw + u(10), u(35.5)), SUB, font=sf, fill=GREY, anchor="lm")
+    # (no "Q" next to the Q icon - it would read "Q Q"): only the subtitle
+    d.text((u(64), u(34.5)), SUB, font=f("SemiBold", 17), fill=TEXT, anchor="lm")
     d.rectangle((u(24), u(62), u(616), u(62.5)), fill=LINE)
     # 1 over Q -> Applications (an arrow between them), 2 over Blocked?, a line before it
     nf = f("Bold", 12)
