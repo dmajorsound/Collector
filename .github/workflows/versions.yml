@@ -1,0 +1,50 @@
+# Keeps versions.json up to date: the newest release of every tool, and of Collector. Runs every 15 minutes and
+# can be started by hand ("Run workflow", e.g. right after a tool's release). The file lives on its own branch
+# "versions", so it never starts a build. Collector reads it from:
+#   https://raw.githubusercontent.com/dmajorsound/Collector/versions/versions.json
+name: Versions
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [ "tools.json" ]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: versions
+  cancel-in-progress: false
+
+jobs:
+  versions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ask GitHub for the newest releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/make_versions.py "$RUNNER_TEMP/versions.json"
+      - name: Save on the branch "versions" (only when something changed)
+        run: |
+          git config user.name "Collector versions"
+          git config user.email "noreply@dmajorsound.com"
+          if git ls-remote --exit-code --heads origin versions >/dev/null; then
+            git fetch -q --depth=1 origin versions
+            git checkout -q -B versions FETCH_HEAD
+          else
+            git checkout -q --orphan versions
+            git rm -rq --cached . && git clean -fdxq
+          fi
+          # compare without the time stamp, so an unchanged list makes no commit
+          new_body=$(python3 -c "import json,sys;d=json.load(open(sys.argv[1]));d.pop('generated');print(json.dumps(d,sort_keys=True))" "$RUNNER_TEMP/versions.json")
+          old_body=$( [ -f versions.json ] && python3 -c "import json,sys;d=json.load(open(sys.argv[1]));d.pop('generated',None);print(json.dumps(d,sort_keys=True))" versions.json || echo none)
+          if [ "$new_body" = "$old_body" ]; then echo "no change"; exit 0; fi
+          cp "$RUNNER_TEMP/versions.json" versions.json
+          git add versions.json
+          git commit -q -m "versions.json: $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q origin versions
+          cat versions.json

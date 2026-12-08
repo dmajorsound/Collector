@@ -499,11 +499,18 @@ void MainComponent::paint(juce::Graphics& g) {
             if (newer(rel->second.tag, it->second.version)) upd++; else ok++;
         }
         const auto f = L.sans(11.5f, 700);
+        // (without any answer from GitHub, only what is installed can be told)
+        bool anyKnown = false;
+        for (auto& [id, r] : snap.releases) anyKnown = anyKnown || r.state == 1;
         const juce::String a = juce::String(inst) + " installed", b = juce::String(ok) + " up to date",
-                           c = upd == 1 ? juce::String("1 update") : juce::String(upd) + " updates";
+                           c = !anyKnown ? juce::String() : upd == 1 ? juce::String("1 update") : juce::String(upd) + " updates";
         const juce::String dotSep = juce::String(juce::CharPointer_UTF8("   \xc2\xb7   "));
         const float wc = juce::GlyphArrangement::getStringWidth(f, c), ws = juce::GlyphArrangement::getStringWidth(f, dotSep),
                     wb = juce::GlyphArrangement::getStringWidth(f, b), wa = juce::GlyphArrangement::getStringWidth(f, a);
+        if (c.isEmpty()) {
+            g.setFont(f); g.setColour(p.ink);
+            g.drawText(a, juce::Rectangle<float>((float)(W - PAD) - wa - 2, (float)y + 12, wa + 2, 16), juce::Justification::centredRight, false);
+        } else {
         float x = (float)(W - PAD) - wc;
         const float ty = (float)y + 12;
         g.setFont(f);
@@ -514,12 +521,13 @@ void MainComponent::paint(juce::Graphics& g) {
         x -= wb; g.setColour(ok > 0 ? p.green : p.sub); g.drawText(b, juce::Rectangle<float>(x, ty, wb + 2, 16), juce::Justification::centredLeft, false);
         x -= ws; g.setColour(p.sub); g.drawText(dotSep, juce::Rectangle<float>(x, ty, ws + 2, 16), juce::Justification::centredLeft, false);
         x -= wa; g.setColour(p.ink); g.drawText(a, juce::Rectangle<float>(x, ty, wa + 2, 16), juce::Justification::centredLeft, false);
+        }
     }
     y += SECTION;
     for (int i = 0; i < (int)snap.tools.size(); i++) { paintRow(g, i, { 0, y, W, ROW }); y += ROW; }
     if (snap.problem.isNotEmpty() && mode == picking) {
-        g.setColour(p.redText);
-        g.setFont(L.sans(12.5f, 600));
+        g.setColour(snap.problemSoft ? p.sub : p.redText);
+        g.setFont(L.sans(12.5f, snap.problemSoft ? 400 : 600));
         g.drawFittedText(snap.problem, PAD, y + 4, W - 2 * PAD, BANNER - 8, juce::Justification::centredLeft, 2);
         y += BANNER;
     }
@@ -602,7 +610,12 @@ void MainComponent::paint(juce::Graphics& g) {
         else if (pickedCount() > 0) {
             const double mb = (double)pickedBytes() / (1024.0 * 1024.0);
             left = "Download about " + juce::String(juce::jmax(1, juce::roundToInt(mb))) + juce::String(juce::CharPointer_UTF8(" MB \xc2\xb7 needs internet"));
-        } else if (!detecting && !snap.loading) left = "Everything is up to date.";
+        } else if (!detecting && !snap.loading) {
+            // "up to date" only when GitHub told us the newest versions
+            bool allKnown = !snap.tools.empty();
+            for (auto& t : snap.tools) { const auto it = snap.releases.find(t.id); allKnown = allKnown && it != snap.releases.end() && it->second.state == 1; }
+            if (allKnown) left = "Everything is up to date.";
+        }
     }
     g.setColour(p.sub);
     g.setFont(L.sans(12.0f));

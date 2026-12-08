@@ -4,6 +4,9 @@
 
 namespace q {
 
+static std::atomic<juce::int64> limitEnds { 0 };
+juce::int64 githubLimitEnds() { return limitEnds.load(); }
+
 static juce::String userAgent() { return "User-Agent: Collector/" Q_VERSION_FULL " (dmajorsound)\r\n"; }
 
 bool httpGetData(const juce::String& url, juce::MemoryBlock& data, int& status, int timeoutMs, const Cancelled& cancelled, int maxBytes) {
@@ -16,6 +19,12 @@ bool httpGetData(const juce::String& url, juce::MemoryBlock& data, int& status, 
       .withNumRedirectsToFollow(5);
     if (!in.connect(nullptr)) return false;
     status = in.getStatusCode();
+    if (status == 403 || status == 429) {
+        // GitHub's request limit: remember when it ends ("X-RateLimit-Reset", seconds since 1970)
+        const auto h = in.getResponseHeaders();
+        for (auto& k : h.getAllKeys())
+            if (k.equalsIgnoreCase("X-RateLimit-Reset")) limitEnds.store(h[k].getLargeIntValue());
+    }
     if (status != 200) return false;
     juce::MemoryOutputStream out;
     const double until = juce::Time::getMillisecondCounterHiRes() + timeoutMs * 2.0;

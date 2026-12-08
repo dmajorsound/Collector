@@ -5,7 +5,7 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "10.15" CACHE STRING "")
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
 # Windows: the C++ runtime built into Collector.exe, so it runs on a PC without the Visual C++ Redistributable
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
-project(Collector VERSION 1.2.0 LANGUAGES C CXX)
+project(Collector VERSION 1.3.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -15,7 +15,7 @@ set(JUCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../juce" CACHE PATH "JUCE source folde
 add_subdirectory(${JUCE_DIR} juce EXCLUDE_FROM_ALL)
 
 # Collector's version, shown in the footer and compared with the newest Collector release on GitHub
-set(Q_VERSION_SHOWN "1.2" CACHE STRING "version as shown in the footer")
+set(Q_VERSION_SHOWN "1.3" CACHE STRING "version as shown in the footer")
 
 juce_add_gui_app(Collector
   PRODUCT_NAME "Collector"

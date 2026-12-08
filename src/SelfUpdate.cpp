@@ -47,20 +47,28 @@ void SelfUpdate::run() {
     triggerAsyncUpdate();
 }
 
-// the newest Collector release: accepted only with a plain tag newer than this Collector and our own page and installer
+// the newest Collector release - from the version list (tools/make_versions.py), or GitHub's API when the list is
+// missing - accepted only with a plain tag newer than this Collector, our own page and our own installer
 void SelfUpdate::check() {
-    juce::String body; int status = 0;
-    if (!httpGet(kApi, body, status, 5000, [this] { return threadShouldExit(); })) { st = upToDate; return; }
-    const juce::var v = juce::JSON::parse(body);
-    const juce::var first = v.isArray() && v.size() > 0 ? v[0] : juce::var();
-    const juce::String t = first["tag_name"].toString(), p = first["html_url"].toString();
+    juce::String t, p, a;
+    juce::var list; int status = 0;
+    if (fetchVersionList(list, status, [this] { return threadShouldExit(); }) && list["collector"].isObject()) {
+        const juce::var c = list["collector"];
+        t = c["tag"].toString(); p = c["page"].toString();
+        if (auto* files = c["files"].getArray())
+            for (auto& f : *files)
+                if (installerForThisSystem(f["url"].toString(), "Collector")) { a = f["url"].toString(); break; }
+    } else {
+        juce::String body;
+        if (!httpGet(kApi, body, status, 5000, [this] { return threadShouldExit(); })) { st = upToDate; return; }
+        const juce::var v = juce::JSON::parse(body);
+        const juce::var first = v.isArray() && v.size() > 0 ? v[0] : juce::var();
+        t = first["tag_name"].toString(); p = first["html_url"].toString();
+        if (auto* files = first["assets"].getArray())
+            for (auto& f : *files)
+                if (installerForThisSystem(f["browser_download_url"].toString(), "Collector")) { a = f["browser_download_url"].toString(); break; }
+    }
     if (!plainTag(t) || !trustedUrl(p) || !newer(t, Q_VERSION_FULL)) { st = upToDate; return; }
-    juce::String a;
-    if (auto* files = first["assets"].getArray())
-        for (auto& f : *files) {
-            const juce::String u = f["browser_download_url"].toString();
-            if (installerForThisSystem(u, "Collector")) { a = u; break; }
-        }
     { std::lock_guard<std::mutex> l(mu); tg = t; pg = p; asset = a; }
     st = newerOut;
 }

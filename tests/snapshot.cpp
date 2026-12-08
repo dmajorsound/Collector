@@ -65,6 +65,25 @@ int main(int argc, char** argv) {
             shot(c, dir.getChildFile("done_" + sfx + ".png"), 2.0f);
         }
     }
+    // GitHub doesn't answer: a) versions from last time (soft note), b) nothing known yet (red)
+    Look::get().setMode(Look::light);
+    {
+        auto s2 = s;
+        s2.problem = "GitHub limits how often it can be asked (again from 15:40). Collector shows the versions it saw on 08 Dec, 14:20.";
+        s2.problemSoft = true;
+        MainComponent c(true);
+        c.setTestState(s2, inst, 0, {}, {});
+        shot(c, dir.getChildFile("cached_light.png"), 2.0f);
+    }
+    {
+        auto s3 = s;
+        for (auto& [id, r] : s3.releases) { r.state = 2; r.error = "no connection"; r.asset.clear(); r.tag.clear(); }
+        s3.problem = "GitHub can't be reached right now. Check your internet connection, then try again (arrow at the top right).";
+        s3.problemSoft = false;
+        MainComponent c(true);
+        c.setTestState(s3, inst, 0, {}, {});
+        shot(c, dir.getChildFile("offline_light.png"), 2.0f);
+    }
     Look::get().setMode(Look::system);
     std::printf("snapshots in %s\n", dir.getFullPathName().toRawUTF8());
     return 0;

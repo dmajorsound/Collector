@@ -58,7 +58,8 @@ public:
         std::map<juce::String, juce::Image> icons;
         bool listFromNetwork = false;     // false: GitHub didn't answer, the built-in list is shown
         bool loading = true;
-        juce::String problem;             // a sentence for the user when GitHub can't be reached
+        juce::String problem;             // a sentence for the user when GitHub doesn't answer
+        bool problemSoft = false;         // true: Collector still shows versions (from last time) - not drawn in red
     };
     Snapshot snapshot() const;
 
@@ -68,10 +69,17 @@ public:
 private:
     void run() override;
     void handleAsyncUpdate() override;
-    void fetchRelease(const ToolDef& t);
+    Release fetchRelease(const ToolDef& t, int& status);
+    bool loadVersionList(const std::vector<ToolDef>& tools, std::map<juce::String, Release>& found, juce::int64& time,
+                         int& status, const std::function<bool()>& cancelled);
+    static void saveCache(const std::map<juce::String, Release>& found);
+    static bool loadCache(const std::vector<ToolDef>& tools, std::map<juce::String, Release>& found, juce::int64& time);
     mutable std::mutex mu;
     Snapshot s;
 };
+
+// the version list the Collector repository keeps (tools/make_versions.py), as JSON
+bool fetchVersionList(juce::var& list, int& status, const std::function<bool()>& cancelled = {});
 
 // this system's installer among a release's files: "...mac.dmg" on macOS, "...win64.exe" on Windows, never an uninstaller
 bool installerForThisSystem(const juce::String& url, const juce::String& repo);
