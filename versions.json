@@ -1,0 +1,108 @@
+{
+ "collector": {
+  "files": [
+   {
+    "size": 8040239,
+    "url": "https://github.com/dmajorsound/Collector/releases/download/v1.2/Collector_1.2_mac.dmg"
+   },
+   {
+    "size": 4901856,
+    "url": "https://github.com/dmajorsound/Collector/releases/download/v1.2/Collector_1.2_win64.exe"
+   }
+  ],
+  "page": "https://github.com/dmajorsound/Collector/releases/tag/v1.2",
+  "tag": "v1.2"
+ },
+ "generated": 1796762112,
+ "schema": 1,
+ "tools": {
+  "ahh": {
+   "files": [
+    {
+     "size": 26323171,
+     "url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.3/Ahh_1.5.3_installer_mac.dmg"
+    },
+    {
+     "size": 8710185,
+     "url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.3/Ahh_1.5.3_installer_win64.exe"
+    },
+    {
+     "size": 43489,
+     "url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.3/Ahh_1.5.3_uninstaller_mac.pkg"
+    },
+    {
+     "size": 2097520,
+     "url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.3/Ahh_1.5.3_uninstaller_win64.exe"
+    }
+   ],
+   "page": "https://github.com/dmajorsound/Ahhh/releases/tag/v1.5.3",
+   "tag": "v1.5.3"
+  },
+  "alfred": {
+   "files": [
+    {
+     "size": 43502,
+     "url": "https://github.com/dmajorsound/Alfred-Denoiser/releases/download/v0.53-beta/Alfred-0.53-beta-mac-uninstall.pkg"
+    },
+    {
+     "size": 341650967,
+     "url": "https://github.com/dmajorsound/Alfred-Denoiser/releases/download/v0.53-beta/Alfred-0.53-beta-mac.dmg"
+    },
+    {
+     "size": 317681822,
+     "url": "https://github.com/dmajorsound/Alfred-Denoiser/releases/download/v0.53-beta/Alfred_0.53_beta_installer_win64.exe"
+    },
+    {
+     "size": 2103502,
+     "url": "https://github.com/dmajorsound/Alfred-Denoiser/releases/download/v0.53-beta/Alfred_0.53_beta_uninstaller_win64.exe"
+    }
+   ],
+   "page": "https://github.com/dmajorsound/Alfred-Denoiser/releases/tag/v0.53-beta",
+   "tag": "v0.53-beta"
+  },
+  "binocular": {
+   "files": [
+    {
+     "size": 43373,
+     "url": "https://github.com/dmajorsound/Binocular/releases/download/v1.4.0/Binocular-1.4.0-mac-uninstall.pkg"
+    },
+    {
+     "size": 22870290,
+     "url": "https://github.com/dmajorsound/Binocular/releases/download/v1.4.0/Binocular-1.4.0-mac.dmg"
+    },
+    {
+     "size": 2100132,
+     "url": "https://github.com/dmajorsound/Binocular/releases/download/v1.4.0/Binocular-1.4.0-win64-uninstall.exe"
+    },
+    {
+     "size": 7632270,
+     "url": "https://github.com/dmajorsound/Binocular/releases/download/v1.4.0/Binocular-1.4.0-win64.exe"
+    }
+   ],
+   "page": "https://github.com/dmajorsound/Binocular/releases/tag/v1.4.0",
+   "tag": "v1.4.0"
+  },
+  "olaaf": {
+   "files": [
+    {
+     "size": 43241,
+     "url": "https://github.com/dmajorsound/OLAAF/releases/download/v1.0.1/OLAAF-1.0.1-mac-uninstall.pkg"
+    },
+    {
+     "size": 1830484,
+     "url": "https://github.com/dmajorsound/OLAAF/releases/download/v1.0.1/OLAAF-1.0.1-mac.dmg"
+    },
+    {
+     "size": 2104305,
+     "url": "https://github.com/dmajorsound/OLAAF/releases/download/v1.0.1/OLAAF-1.0.1-win64-uninstall.exe"
+    },
+    {
+     "size": 2634534,
+     "url": "https://github.com/dmajorsound/OLAAF/releases/download/v1.0.1/OLAAF-1.0.1-win64.exe"
+    }
+   ],
+   "page": "https://github.com/dmajorsound/OLAAF/releases/tag/v1.0.1",
+   "tag": "v1.0.1"
+  }
+ }
+}
