@@ -2,18 +2,18 @@
  "collector": {
   "files": [
    {
-    "size": 8040239,
-    "url": "https://github.com/dmajorsound/Collector/releases/download/v1.2/Collector_1.2_mac.dmg"
+    "size": 8053928,
+    "url": "https://github.com/dmajorsound/Collector/releases/download/v1.3/Collector_1.3_mac.dmg"
    },
    {
-    "size": 4901856,
-    "url": "https://github.com/dmajorsound/Collector/releases/download/v1.2/Collector_1.2_win64.exe"
+    "size": 4904147,
+    "url": "https://github.com/dmajorsound/Collector/releases/download/v1.3/Collector_1.3_win64.exe"
    }
   ],
-  "page": "https://github.com/dmajorsound/Collector/releases/tag/v1.2",
-  "tag": "v1.2"
+  "page": "https://github.com/dmajorsound/Collector/releases/tag/v1.3",
+  "tag": "v1.3"
  },
- "generated": 1796762112,
+ "generated": 1796763411,
  "schema": 1,
  "tools": {
   "ahh": {
