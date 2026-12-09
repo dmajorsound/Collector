@@ -13,30 +13,30 @@
   "page": "https://github.com/dmajorsound/Collector/releases/tag/v1.3",
   "tag": "v1.3"
  },
- "generated": 1796808926,
+ "generated": 1796858717,
  "schema": 1,
  "tools": {
   "ahh": {
    "files": [
     {
-     "size": 26323171,
-     "url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.3/Ahh_1.5.3_installer_mac.dmg"
+     "size": 26323160,
+     "url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.4/Ahh_1.5.4_installer_mac.dmg"
     },
     {
-     "size": 8710185,
-     "url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.3/Ahh_1.5.3_installer_win64.exe"
+     "size": 8710934,
+     "url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.4/Ahh_1.5.4_installer_win64.exe"
     },
     {
-     "size": 43489,
-     "url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.3/Ahh_1.5.3_uninstaller_mac.pkg"
+     "size": 43493,
+     "url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.4/Ahh_1.5.4_uninstaller_mac.pkg"
     },
     {
-     "size": 2097520,
-     "url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.3/Ahh_1.5.3_uninstaller_win64.exe"
+     "size": 2097517,
+     "url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.4/Ahh_1.5.4_uninstaller_win64.exe"
     }
    ],
-   "page": "https://github.com/dmajorsound/Ahhh/releases/tag/v1.5.3",
-   "tag": "v1.5.3"
+   "page": "https://github.com/dmajorsound/Ahhh/releases/tag/v1.5.4",
+   "tag": "v1.5.4"
   },
   "alfred": {
    "files": [
