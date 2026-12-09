@@ -13,7 +13,7 @@
   "page": "https://github.com/dmajorsound/Collector/releases/tag/v1.3",
   "tag": "v1.3"
  },
- "generated": 1796763411,
+ "generated": 1796808926,
  "schema": 1,
  "tools": {
   "ahh": {
@@ -85,24 +85,24 @@
   "olaaf": {
    "files": [
     {
-     "size": 43241,
-     "url": "https://github.com/dmajorsound/OLAAF/releases/download/v1.0.1/OLAAF-1.0.1-mac-uninstall.pkg"
+     "size": 43242,
+     "url": "https://github.com/dmajorsound/OLAAF/releases/download/v1.0.3/OLAAF-1.0.3-mac-uninstall.pkg"
     },
     {
-     "size": 1830484,
-     "url": "https://github.com/dmajorsound/OLAAF/releases/download/v1.0.1/OLAAF-1.0.1-mac.dmg"
+     "size": 1838890,
+     "url": "https://github.com/dmajorsound/OLAAF/releases/download/v1.0.3/OLAAF-1.0.3-mac.dmg"
     },
     {
      "size": 2104305,
-     "url": "https://github.com/dmajorsound/OLAAF/releases/download/v1.0.1/OLAAF-1.0.1-win64-uninstall.exe"
+     "url": "https://github.com/dmajorsound/OLAAF/releases/download/v1.0.3/OLAAF-1.0.3-win64-uninstall.exe"
     },
     {
-     "size": 2634534,
-     "url": "https://github.com/dmajorsound/OLAAF/releases/download/v1.0.1/OLAAF-1.0.1-win64.exe"
+     "size": 2639224,
+     "url": "https://github.com/dmajorsound/OLAAF/releases/download/v1.0.3/OLAAF-1.0.3-win64.exe"
     }
    ],
-   "page": "https://github.com/dmajorsound/OLAAF/releases/tag/v1.0.1",
-   "tag": "v1.0.1"
+   "page": "https://github.com/dmajorsound/OLAAF/releases/tag/v1.0.3",
+   "tag": "v1.0.3"
   }
  }
 }
