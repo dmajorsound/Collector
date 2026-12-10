@@ -1,5 +1,5 @@
 {
-  "_comment": "The tools Q offers. Q reads this file from GitHub every time it starts, so a tool added here shows up in every copy of Q without a new Q version. Keep ids lowercase (a-z, 0-9, dash). The 'mac' and 'win' parts say how each tool's own installer is driven; see README.md.",
+  "_comment": "The tools Collector offers. Collector reads this file from GitHub every time it starts, so a tool added here shows up in every copy of Collector without a new Collector version. Keep ids lowercase (a-z, 0-9, dash). The 'mac' and 'win' parts say how each tool's own installer is driven; see README.md.",
   "schema": 1,
   "tools": [
     {
