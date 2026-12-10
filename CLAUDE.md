@@ -45,4 +45,4 @@ JUCE: commit d60b7a78030661574a615b586d9325ba7a7fa7dd (same as Ahh!). Real Mac/W
 - JUCE `File::replaceWithText` writes `\r\n` by default – pass `"\n"` for anything a Unix shell or plist reads.
 - String literals with non-ASCII must be `juce::String(juce::CharPointer_UTF8("..."))`; the fonts have no arrows
   or check marks – those are drawn (`Look.cpp`).
-- Windows is untested on real hardware; Bernd has no PC.
+- Windows: works on a real PC (Bernd, 2026-12-10), another test to come. The Linux build here is never shipped.
