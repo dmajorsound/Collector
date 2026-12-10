@@ -2,41 +2,41 @@
  "collector": {
   "files": [
    {
-    "size": 8053928,
-    "url": "https://github.com/dmajorsound/Collector/releases/download/v1.3/Collector_1.3_mac.dmg"
+    "size": 8053785,
+    "url": "https://github.com/dmajorsound/Collector/releases/download/v1.4/Collector_1.4_mac.dmg"
    },
    {
-    "size": 4904147,
-    "url": "https://github.com/dmajorsound/Collector/releases/download/v1.3/Collector_1.3_win64.exe"
+    "size": 4903570,
+    "url": "https://github.com/dmajorsound/Collector/releases/download/v1.4/Collector_1.4_win64.exe"
    }
   ],
-  "page": "https://github.com/dmajorsound/Collector/releases/tag/v1.3",
-  "tag": "v1.3"
+  "page": "https://github.com/dmajorsound/Collector/releases/tag/v1.4",
+  "tag": "v1.4"
  },
- "generated": 1796858717,
+ "generated": 1796937085,
  "schema": 1,
  "tools": {
   "ahh": {
    "files": [
     {
-     "size": 26323160,
-     "url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.4/Ahh_1.5.4_installer_mac.dmg"
+     "size": 26323166,
+     "url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.5/Ahh_1.5.5_installer_mac.dmg"
     },
     {
-     "size": 8710934,
-     "url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.4/Ahh_1.5.4_installer_win64.exe"
+     "size": 8709410,
+     "url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.5/Ahh_1.5.5_installer_win64.exe"
     },
     {
-     "size": 43493,
-     "url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.4/Ahh_1.5.4_uninstaller_mac.pkg"
+     "size": 43534,
+     "url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.5/Ahh_1.5.5_uninstaller_mac.pkg"
     },
     {
-     "size": 2097517,
-     "url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.4/Ahh_1.5.4_uninstaller_win64.exe"
+     "size": 2097514,
+     "url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.5/Ahh_1.5.5_uninstaller_win64.exe"
     }
    ],
-   "page": "https://github.com/dmajorsound/Ahhh/releases/tag/v1.5.4",
-   "tag": "v1.5.4"
+   "page": "https://github.com/dmajorsound/Ahhh/releases/tag/v1.5.5",
+   "tag": "v1.5.5"
   },
   "alfred": {
    "files": [
