@@ -1,4 +1,56 @@
 {
+ "apps": {
+  "aafugo": {
+   "files": [
+    {
+     "size": 43236,
+     "url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.2.3/AAFUGO-0.2.3-mac-uninstall.pkg"
+    },
+    {
+     "size": 696947,
+     "url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.2.3/AAFUGO-0.2.3-mac.dmg"
+    },
+    {
+     "size": 2104372,
+     "url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.2.3/AAFUGO-0.2.3-win64-uninstall.exe"
+    },
+    {
+     "size": 2275663,
+     "url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.2.3/AAFUGO-0.2.3-win64.exe"
+    }
+   ],
+   "page": "https://github.com/dmajorsound/AAFugo/releases/tag/v0.2.3",
+   "tag": "v0.2.3"
+  },
+  "assembler": {
+   "files": [
+    {
+     "size": 8644563,
+     "url": "https://github.com/dmajorsound/Assembler/releases/download/v0.1.10-beta/Assembler_0.1.10_mac.dmg"
+    },
+    {
+     "size": 5193243,
+     "url": "https://github.com/dmajorsound/Assembler/releases/download/v0.1.10-beta/Assembler_0.1.10_win64.exe"
+    }
+   ],
+   "page": "https://github.com/dmajorsound/Assembler/releases/tag/v0.1.10-beta",
+   "tag": "v0.1.10-beta"
+  },
+  "separator": {
+   "files": [
+    {
+     "size": 43231,
+     "url": "https://github.com/dmajorsound/Separator/releases/download/v1.4/Separator-1.4-mac-uninstall.pkg"
+    },
+    {
+     "size": 247222541,
+     "url": "https://github.com/dmajorsound/Separator/releases/download/v1.4/Separator-1.4-mac.dmg"
+    }
+   ],
+   "page": "https://github.com/dmajorsound/Separator/releases/tag/v1.4",
+   "tag": "v1.4"
+  }
+ },
  "collector": {
   "files": [
    {
@@ -13,7 +65,7 @@
   "page": "https://github.com/dmajorsound/Collector/releases/tag/v1.4",
   "tag": "v1.4"
  },
- "generated": 1796937085,
+ "generated": 1796937157,
  "schema": 1,
  "tools": {
   "ahh": {

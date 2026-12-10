@@ -1,0 +1,28 @@
+[
+ {
+  "assets": [
+   {
+    "browser_download_url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.2.3/AAFUGO-0.2.3-mac-uninstall.pkg",
+    "name": "AAFUGO-0.2.3-mac-uninstall.pkg",
+    "size": 43236
+   },
+   {
+    "browser_download_url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.2.3/AAFUGO-0.2.3-mac.dmg",
+    "name": "AAFUGO-0.2.3-mac.dmg",
+    "size": 696947
+   },
+   {
+    "browser_download_url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.2.3/AAFUGO-0.2.3-win64-uninstall.exe",
+    "name": "AAFUGO-0.2.3-win64-uninstall.exe",
+    "size": 2104372
+   },
+   {
+    "browser_download_url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.2.3/AAFUGO-0.2.3-win64.exe",
+    "name": "AAFUGO-0.2.3-win64.exe",
+    "size": 2275663
+   }
+  ],
+  "html_url": "https://github.com/dmajorsound/AAFugo/releases/tag/v0.2.3",
+  "tag_name": "v0.2.3"
+ }
+]

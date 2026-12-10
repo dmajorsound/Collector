@@ -1,0 +1,28 @@
+[
+ {
+  "assets": [
+   {
+    "browser_download_url": "https://github.com/dmajorsound/Binocular/releases/download/v1.4.0/Binocular-1.4.0-mac-uninstall.pkg",
+    "name": "Binocular-1.4.0-mac-uninstall.pkg",
+    "size": 43373
+   },
+   {
+    "browser_download_url": "https://github.com/dmajorsound/Binocular/releases/download/v1.4.0/Binocular-1.4.0-mac.dmg",
+    "name": "Binocular-1.4.0-mac.dmg",
+    "size": 22870290
+   },
+   {
+    "browser_download_url": "https://github.com/dmajorsound/Binocular/releases/download/v1.4.0/Binocular-1.4.0-win64-uninstall.exe",
+    "name": "Binocular-1.4.0-win64-uninstall.exe",
+    "size": 2100132
+   },
+   {
+    "browser_download_url": "https://github.com/dmajorsound/Binocular/releases/download/v1.4.0/Binocular-1.4.0-win64.exe",
+    "name": "Binocular-1.4.0-win64.exe",
+    "size": 7632270
+   }
+  ],
+  "html_url": "https://github.com/dmajorsound/Binocular/releases/tag/v1.4.0",
+  "tag_name": "v1.4.0"
+ }
+]

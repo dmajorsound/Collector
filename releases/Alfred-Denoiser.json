@@ -1,0 +1,28 @@
+[
+ {
+  "assets": [
+   {
+    "browser_download_url": "https://github.com/dmajorsound/Alfred-Denoiser/releases/download/v0.53-beta/Alfred-0.53-beta-mac-uninstall.pkg",
+    "name": "Alfred-0.53-beta-mac-uninstall.pkg",
+    "size": 43502
+   },
+   {
+    "browser_download_url": "https://github.com/dmajorsound/Alfred-Denoiser/releases/download/v0.53-beta/Alfred-0.53-beta-mac.dmg",
+    "name": "Alfred-0.53-beta-mac.dmg",
+    "size": 341650967
+   },
+   {
+    "browser_download_url": "https://github.com/dmajorsound/Alfred-Denoiser/releases/download/v0.53-beta/Alfred_0.53_beta_installer_win64.exe",
+    "name": "Alfred_0.53_beta_installer_win64.exe",
+    "size": 317681822
+   },
+   {
+    "browser_download_url": "https://github.com/dmajorsound/Alfred-Denoiser/releases/download/v0.53-beta/Alfred_0.53_beta_uninstaller_win64.exe",
+    "name": "Alfred_0.53_beta_uninstaller_win64.exe",
+    "size": 2103502
+   }
+  ],
+  "html_url": "https://github.com/dmajorsound/Alfred-Denoiser/releases/tag/v0.53-beta",
+  "tag_name": "v0.53-beta"
+ }
+]

@@ -1,0 +1,18 @@
+[
+ {
+  "assets": [
+   {
+    "browser_download_url": "https://github.com/dmajorsound/Collector/releases/download/v1.4/Collector_1.4_mac.dmg",
+    "name": "Collector_1.4_mac.dmg",
+    "size": 8053785
+   },
+   {
+    "browser_download_url": "https://github.com/dmajorsound/Collector/releases/download/v1.4/Collector_1.4_win64.exe",
+    "name": "Collector_1.4_win64.exe",
+    "size": 4903570
+   }
+  ],
+  "html_url": "https://github.com/dmajorsound/Collector/releases/tag/v1.4",
+  "tag_name": "v1.4"
+ }
+]

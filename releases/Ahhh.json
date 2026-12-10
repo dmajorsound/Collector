@@ -1,0 +1,28 @@
+[
+ {
+  "assets": [
+   {
+    "browser_download_url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.5/Ahh_1.5.5_installer_mac.dmg",
+    "name": "Ahh_1.5.5_installer_mac.dmg",
+    "size": 26323166
+   },
+   {
+    "browser_download_url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.5/Ahh_1.5.5_installer_win64.exe",
+    "name": "Ahh_1.5.5_installer_win64.exe",
+    "size": 8709410
+   },
+   {
+    "browser_download_url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.5/Ahh_1.5.5_uninstaller_mac.pkg",
+    "name": "Ahh_1.5.5_uninstaller_mac.pkg",
+    "size": 43534
+   },
+   {
+    "browser_download_url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.5/Ahh_1.5.5_uninstaller_win64.exe",
+    "name": "Ahh_1.5.5_uninstaller_win64.exe",
+    "size": 2097514
+   }
+  ],
+  "html_url": "https://github.com/dmajorsound/Ahhh/releases/tag/v1.5.5",
+  "tag_name": "v1.5.5"
+ }
+]

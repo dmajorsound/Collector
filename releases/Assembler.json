@@ -1,0 +1,18 @@
+[
+ {
+  "assets": [
+   {
+    "browser_download_url": "https://github.com/dmajorsound/Assembler/releases/download/v0.1.10-beta/Assembler_0.1.10_mac.dmg",
+    "name": "Assembler_0.1.10_mac.dmg",
+    "size": 8644563
+   },
+   {
+    "browser_download_url": "https://github.com/dmajorsound/Assembler/releases/download/v0.1.10-beta/Assembler_0.1.10_win64.exe",
+    "name": "Assembler_0.1.10_win64.exe",
+    "size": 5193243
+   }
+  ],
+  "html_url": "https://github.com/dmajorsound/Assembler/releases/tag/v0.1.10-beta",
+  "tag_name": "v0.1.10-beta"
+ }
+]
