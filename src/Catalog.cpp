@@ -1,265 +1,490 @@
-// See Catalog.h.
+// =====================================================================================================================
+//  Catalog.cpp - the tool list and the newest releases (see Catalog.h)
+//
+//  Order of work in the background thread (Catalog::run):
+//    1. the tool list (tools.json from GitHub, else the built-in copy)
+//    2. the newest release of every tool (version list -> GitHub's API -> last time's versions)
+//    3. icons of tools that were added after this Collector was built
+// =====================================================================================================================
+
 #include "Catalog.h"
 #include "Net.h"
 #include "Util.h"
-#include "QData.h"
+#include "QData.h" // the built-in copy of tools.json and the built-in tool icons
 
 namespace q {
 
+// ---------------------------------------------------------------------------------------------------------------------
+//  Where Collector reads from (all plain files - not under GitHub's API limit)
+// ---------------------------------------------------------------------------------------------------------------------
+
+// the tool list, from the main branch of the Collector repository
 static const char* kList = "https://raw.githubusercontent.com/dmajorsound/Collector/main/tools.json";
+
 // the version list the GitHub Action "Versions" keeps up to date (see tools/make_versions.py)
 static const char* kVersions = "https://raw.githubusercontent.com/dmajorsound/Collector/versions/versions.json";
+
+// the Collector repository itself, for the icons of new tools
 static const char* kRaw = "https://raw.githubusercontent.com/dmajorsound/Collector/main/";
 
+// ---------------------------------------------------------------------------------------------------------------------
+//  This system's installer among a release's files
+// ---------------------------------------------------------------------------------------------------------------------
+
 bool installerForThisSystem(const juce::String& url, const juce::String& repo) {
-    if (!url.startsWith("https://github.com/dmajorsound/" + repo + "/releases/download/") || !trustedUrl(url)) return false;
-    const juce::String low = url.toLowerCase();
-    if (low.contains("uninstall")) return false;
+    // only the tool's own release downloads
+    if (!url.startsWith("https://github.com/dmajorsound/" + repo + "/releases/download/") || !trustedUrl(url))
+        return false;
+
+    const juce::String lower = url.toLowerCase();
+
+    // never an uninstaller ("...-mac-uninstall.pkg", "..._uninstaller_mac.pkg")
+    if (lower.contains("uninstall"))
+        return false;
+
 #if JUCE_MAC
-    return low.endsWith("mac.dmg");
+    return lower.endsWith("mac.dmg");
 #elif JUCE_WINDOWS
-    return low.endsWith("win64.exe");
+    return lower.endsWith("win64.exe");
 #else
-    return low.endsWith("mac.dmg");   // (Linux: not shipped; the snapshot test pretends to be a Mac)
+    return lower.endsWith("mac.dmg"); // (Linux is not shipped; the snapshot test pretends to be a Mac)
 #endif
 }
 
-// ---- tools.json -------------------------------------------------------------------------------------------------
-// Every text from the list is checked: it ends up in the window, in file names and - on the Mac - in the one shell
-// script Collector runs with administrator rights. What doesn't pass is left out.
+// ---------------------------------------------------------------------------------------------------------------------
+//  Reading tools.json
+//
+//  Every text from the list is checked: it ends up in the window, in file names and - on the Mac - in the one shell
+//  script Collector runs with administrator rights. What doesn't pass is left out.
+// ---------------------------------------------------------------------------------------------------------------------
 
-static juce::String str(const juce::var& v, const char* key) { return v[key].toString().trim(); }
+// A text property of a JSON object, without spaces around it.
+static juce::String str(const juce::var& v, const char* key) {
+    return v[key].toString().trim();
+}
 
+// A text shown in the window: not empty, not too long, no control characters.
 static bool shownText(const juce::String& s, int maxLen) {
-    if (s.isEmpty() || s.length() > maxLen) return false;
-    for (auto p = s.getCharPointer(); !p.isEmpty(); ++p) if (*p < ' ') return false;
+    if (s.isEmpty() || s.length() > maxLen)
+        return false;
+
+    for (auto p = s.getCharPointer(); !p.isEmpty(); ++p)
+        if (*p < ' ')
+            return false;
+
     return true;
 }
 
+// A list of ids (["neural"], ["restore", "sidon"]); entries that aren't plain ids are left out.
 static juce::StringArray idList(const juce::var& v) {
-    juce::StringArray r;
-    if (auto* a = v.getArray())
-        for (auto& x : *a) if (plainId(x.toString())) r.add(x.toString());
-    return r;
+    juce::StringArray ids;
+
+    if (auto* array = v.getArray())
+        for (auto& x : *array)
+            if (plainId(x.toString()))
+                ids.add(x.toString());
+
+    return ids;
 }
 
+// The "mac" or "win" part of one tool. Returns an invalid OsDef when a file name or id doesn't pass the checks.
 static OsDef parseOs(const juce::var& o) {
     OsDef d;
-    if (!o.isObject()) return d;
-    d.pkg = str(o, "pkg"); d.uninstall = str(o, "uninstall"); d.receipt = str(o, "receipt");
-    d.bundle = str(o, "bundle"); d.file = str(o, "file"); d.appid = str(o, "appid");
+    if (!o.isObject())
+        return d;
+
+    d.pkg = str(o, "pkg");
+    d.uninstall = str(o, "uninstall");
+    d.receipt = str(o, "receipt");
+    d.bundle = str(o, "bundle");
+    d.file = str(o, "file");
+    d.appid = str(o, "appid");
     d.admin = o.hasProperty("admin") ? (bool)o["admin"] : true;
+
     // file names inside the disk image: letters, digits, space and a few marks - nothing a shell would read
-    if (d.pkg.isNotEmpty() && !plain(d.pkg, 60, " ._-!")) return {};
-    if (d.uninstall.isNotEmpty() && !plain(d.uninstall, 60, " ._-!")) d.uninstall.clear();
-    if (d.receipt.isNotEmpty() && !plain(d.receipt, 80, ".-_")) return {};
-    if (d.bundle.isNotEmpty() && !plain(d.bundle, 40, "._-")) return {};
-    if (d.file.isNotEmpty() && !plain(d.file, 200, " ._-/\\~%")) return {};
-    if (d.appid.isNotEmpty() && !plain(d.appid, 60, "{}-_ ")) return {};
-    if (auto* f = o["formats"].getDynamicObject())
-        for (auto& p : f->getProperties())
-            if (plainId(p.name.toString()) && plainId(p.value.toString())) d.formats[p.name.toString()] = p.value.toString();
+    if (d.pkg.isNotEmpty() && !plain(d.pkg, 60, " ._-!"))
+        return {};
+    if (d.uninstall.isNotEmpty() && !plain(d.uninstall, 60, " ._-!"))
+        d.uninstall.clear(); // (only the uninstall menu entry goes away)
+    if (d.receipt.isNotEmpty() && !plain(d.receipt, 80, ".-_"))
+        return {};
+    if (d.bundle.isNotEmpty() && !plain(d.bundle, 40, "._-"))
+        return {};
+    if (d.file.isNotEmpty() && !plain(d.file, 200, " ._-/\\~%"))
+        return {};
+    if (d.appid.isNotEmpty() && !plain(d.appid, 60, "{}-_ "))
+        return {};
+
+    // formats: Collector's name -> the installer's choice ("vst3" -> "vst3")
+    if (auto* formats = o["formats"].getDynamicObject())
+        for (auto& p : formats->getProperties())
+            if (plainId(p.name.toString()) && plainId(p.value.toString()))
+                d.formats[p.name.toString()] = p.value.toString();
+
     d.always = idList(o["always"]);
-    if (auto* e = o["extras"].getDynamicObject())
-        for (auto& p : e->getProperties())
-            if (plainId(p.name.toString())) d.extras[p.name.toString()] = idList(p.value);
+
+    // extras: extra id -> the installer's choices it switches on ("enhance" -> ["restore", "sidon"])
+    if (auto* extras = o["extras"].getDynamicObject())
+        for (auto& p : extras->getProperties())
+            if (plainId(p.name.toString()))
+                d.extras[p.name.toString()] = idList(p.value);
+
     d.visibleWith = idList(o["visible_with"]);
+
     d.valid = true;
     return d;
 }
 
 bool Catalog::parse(const juce::String& json, std::vector<ToolDef>& tools, std::vector<ExtraDef>& extras) {
-    const juce::var v = juce::JSON::parse(json);
-    if (!v.isObject() || (int)v["schema"] != 1) return false;
-    tools.clear(); extras.clear();
-    if (auto* a = v["tools"].getArray())
-        for (auto& t : *a) {
+    const juce::var root = juce::JSON::parse(json);
+    if (!root.isObject() || (int)root["schema"] != 1)
+        return false;
+
+    tools.clear();
+    extras.clear();
+
+    // ---- the tools ----
+    if (auto* list = root["tools"].getArray())
+        for (auto& t : *list) {
             ToolDef d;
-            d.id = str(t, "id"); d.name = str(t, "name"); d.what = str(t, "what"); d.repo = str(t, "repo");
-            d.kind = str(t, "kind"); d.iconPath = str(t, "icon"); d.manual = str(t, "manual");
+            d.id = str(t, "id");
+            d.name = str(t, "name");
+            d.what = str(t, "what");
+            d.repo = str(t, "repo");
+            d.kind = str(t, "kind");
+            d.iconPath = str(t, "icon");
+            d.manual = str(t, "manual");
+
 #if JUCE_WINDOWS
             d.os = parseOs(t["win"]);
 #else
             d.os = parseOs(t["mac"]);
 #endif
-            if (!plainId(d.id) || !shownText(d.name, 30) || !plain(d.repo, 60, "._-")) continue;
-            if (d.what.length() > 60) d.what = d.what.substring(0, 60);
-            if (d.manual.isNotEmpty() && !trustedUrl(d.manual)) d.manual.clear();
-            if (d.iconPath.isNotEmpty() && !plain(d.iconPath, 100, "/._-")) d.iconPath.clear();
-            if (!d.os.valid) continue;   // nothing for this system
+
+            // must have: a plain id, a name to show, a plain repository name
+            if (!plainId(d.id) || !shownText(d.name, 30) || !plain(d.repo, 60, "._-"))
+                continue;
+
+            // may have: these are shortened or dropped when they don't pass
+            if (d.what.length() > 60)
+                d.what = d.what.substring(0, 60);
+            if (d.manual.isNotEmpty() && !trustedUrl(d.manual))
+                d.manual.clear();
+            if (d.iconPath.isNotEmpty() && !plain(d.iconPath, 100, "/._-"))
+                d.iconPath.clear();
+
+            // nothing (valid) for this system: the tool isn't shown here
+            if (!d.os.valid)
+                continue;
 #if JUCE_MAC || !JUCE_WINDOWS
-            if (d.os.pkg.isEmpty()) continue;
+            if (d.os.pkg.isEmpty())
+                continue;
 #else
-            if (d.os.appid.isEmpty()) continue;
+            if (d.os.appid.isEmpty())
+                continue;
 #endif
-            bool dup = false;
-            for (auto& x : tools) dup = dup || x.id == d.id;
-            if (!dup && tools.size() < 40) tools.push_back(d);
+
+            // each id once, and a sane number of tools
+            bool duplicate = false;
+            for (auto& x : tools)
+                duplicate = duplicate || x.id == d.id;
+
+            if (!duplicate && tools.size() < 40)
+                tools.push_back(d);
         }
-    if (auto* a = v["extras"].getArray())
-        for (auto& e : *a) {
+
+    // ---- the extras ----
+    if (auto* list = root["extras"].getArray())
+        for (auto& e : *list) {
             ExtraDef d;
-            d.id = str(e, "id"); d.tool = str(e, "tool"); d.title = str(e, "title"); d.size = str(e, "size");
-            d.tip = str(e, "tip"); d.byDefault = (bool)e["default"];
-            const juce::var lic = e["license"];
-            if (lic.isObject()) {
-                d.licTitle = str(lic, "title"); d.licIntro = str(lic, "intro");
-                d.licTextUrl = str(lic, "text_url"); d.licPage = str(lic, "page");
-                if (!trustedUrl(d.licTextUrl)) d.licTextUrl.clear();
-                if (!trustedUrl(d.licPage)) d.licPage.clear();
-                if (d.licTitle.isEmpty()) d.licTitle = "License";
+            d.id = str(e, "id");
+            d.tool = str(e, "tool");
+            d.title = str(e, "title");
+            d.size = str(e, "size");
+            d.tip = str(e, "tip");
+            d.byDefault = (bool)e["default"];
+
+            // a license to accept first (Alfred's Restore model)
+            const juce::var license = e["license"];
+            if (license.isObject()) {
+                d.licTitle = str(license, "title");
+                d.licIntro = str(license, "intro");
+                d.licTextUrl = str(license, "text_url");
+                d.licPage = str(license, "page");
+
+                if (!trustedUrl(d.licTextUrl))
+                    d.licTextUrl.clear();
+                if (!trustedUrl(d.licPage))
+                    d.licPage.clear();
+                if (d.licTitle.isEmpty())
+                    d.licTitle = "License";
             }
-            if (!plainId(d.id) || !shownText(d.title, 60)) continue;
-            if (d.tip.length() > 400) d.tip = d.tip.substring(0, 400);
-            if (extras.size() < 10) extras.push_back(d);
+
+            if (!plainId(d.id) || !shownText(d.title, 60))
+                continue;
+
+            if (d.tip.length() > 400)
+                d.tip = d.tip.substring(0, 400);
+
+            if (extras.size() < 10)
+                extras.push_back(d);
         }
+
     return !tools.empty();
 }
 
-// ---- loading ------------------------------------------------------------------------------------------------------
+// ---------------------------------------------------------------------------------------------------------------------
+//  Start, refresh, snapshot
+// ---------------------------------------------------------------------------------------------------------------------
 
+// The icon of a tool Collector knew when it was built ("ahh" -> resources/icons/ahh.png).
 static juce::Image builtInIcon(const juce::String& id) {
     int size = 0;
-    const juce::String res = id + "_png";
-    if (auto* data = QData::getNamedResource(res.toRawUTF8(), size))
+    const juce::String resource = id + "_png";
+
+    if (auto* data = QData::getNamedResource(resource.toRawUTF8(), size))
         return juce::ImageFileFormat::loadFrom(data, (size_t)size);
+
     return {};
 }
 
 Catalog::Catalog() : juce::Thread("Collector catalog") {
     // the built-in list first, so the window is never empty
-    std::vector<ToolDef> t; std::vector<ExtraDef> e;
-    parse(juce::String::fromUTF8(QData::tools_json, QData::tools_jsonSize), t, e);
-    s.tools = t; s.extras = e;
-    for (auto& d : t) s.icons[d.id] = builtInIcon(d.id);
+    std::vector<ToolDef> tools;
+    std::vector<ExtraDef> extras;
+    parse(juce::String::fromUTF8(QData::tools_json, QData::tools_jsonSize), tools, extras);
+
+    s.tools = tools;
+    s.extras = extras;
+    for (auto& t : tools)
+        s.icons[t.id] = builtInIcon(t.id);
+
+    // then ask GitHub, in the background
     startThread(juce::Thread::Priority::normal);
 }
 
-Catalog::~Catalog() { cancelPendingUpdate(); stopThread(15000); }
+Catalog::~Catalog() {
+    cancelPendingUpdate();
+    stopThread(15000);
+}
 
 void Catalog::refresh() {
-    if (isThreadRunning()) return;
-    { std::lock_guard<std::mutex> l(mu); s.loading = true; s.problem.clear(); s.releases.clear(); }
-    triggerAsyncUpdate();
+    if (isThreadRunning())
+        return; // (already asking)
+
+    {
+        std::lock_guard<std::mutex> lock(mu);
+        s.loading = true;
+        s.problem.clear();
+        s.releases.clear();
+    }
+
+    triggerAsyncUpdate(); // the rows show "Asking GitHub ..." right away
     startThread(juce::Thread::Priority::normal);
 }
 
-Catalog::Snapshot Catalog::snapshot() const { std::lock_guard<std::mutex> l(mu); return s; }
+Catalog::Snapshot Catalog::snapshot() const {
+    std::lock_guard<std::mutex> lock(mu);
+    return s;
+}
 
-void Catalog::handleAsyncUpdate() { if (onChange) onChange(); }
+void Catalog::handleAsyncUpdate() {
+    if (onChange)
+        onChange();
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+//  The background work
+// ---------------------------------------------------------------------------------------------------------------------
 
 void Catalog::run() {
-    const auto cancelled = [this] { return threadShouldExit(); };
-    // 1. the tool list
-    juce::String body; int status = 0;
-    std::vector<ToolDef> tools; std::vector<ExtraDef> extras;
+    const auto cancelled = [this] {
+        return threadShouldExit();
+    };
+
+    // ---- 1. the tool list ----------------------------------------------------------------------------------------
+
+    juce::String body;
+    int status = 0;
+    std::vector<ToolDef> tools;
+    std::vector<ExtraDef> extras;
+
     const bool fromNet = httpGet(kList, body, status, 6000, cancelled, 200000) && parse(body, tools, extras);
-    if (threadShouldExit()) return;
+    if (threadShouldExit())
+        return;
+
     {
-        std::lock_guard<std::mutex> l(mu);
-        if (fromNet) { s.tools = tools; s.extras = extras; }
-        else tools = s.tools;
+        std::lock_guard<std::mutex> lock(mu);
+        if (fromNet) {
+            s.tools = tools;
+            s.extras = extras;
+        } else {
+            tools = s.tools; // keep the built-in list
+        }
         s.listFromNetwork = fromNet;
     }
     triggerAsyncUpdate();
-    // 2. the newest release of every tool:
-    //    a) the version list in the Collector repository - one plain file, not under GitHub's limit of 60 requests
-    //       an hour per internet connection (which the tools' own update notes use up quickly)
-    //    b) only when that list is missing or older than 6 hours: GitHub's API, tool by tool
-    //    c) when nothing answers: the versions Collector saw last time, with a note
+
+    // ---- 2. the newest release of every tool ---------------------------------------------------------------------
+    //   a) the version list in the Collector repository - one plain file, not under GitHub's limit of 60 requests an
+    //      hour per internet connection (which the tools' own update notes use up quickly)
+    //   b) only when that list is missing or older than 6 hours: GitHub's API, tool by tool
+    //   c) when nothing answers: the versions Collector saw last time, with a note
+
     std::map<juce::String, Release> found;
     juce::int64 listTime = 0;
     int listStatus = 0;
+
     const bool haveList = loadVersionList(tools, found, listTime, listStatus, cancelled);
-    if (threadShouldExit()) return;
+    if (threadShouldExit())
+        return;
+
     const juce::int64 now = juce::Time::currentTimeMillis() / 1000;
-    int apiStatus = listStatus;
+    int apiStatus = listStatus; // the last HTTP status, to tell the user why GitHub didn't answer
+
     if (!haveList || now - listTime > 6 * 3600) {
         for (auto& t : tools) {
-            if (threadShouldExit()) return;
-            int st = 0;
-            Release r = fetchRelease(t, st);
-            if (r.state == 1 || !found.count(t.id)) found[t.id] = r;
-            if (r.state != 1) apiStatus = st;
+            if (threadShouldExit())
+                return;
+
+            int toolStatus = 0;
+            Release r = fetchRelease(t, toolStatus);
+
+            // an answer from the API wins; a failed one only fills a gap the version list left
+            if (r.state == 1 || !found.count(t.id))
+                found[t.id] = r;
+
+            if (r.state != 1)
+                apiStatus = toolStatus;
         }
     }
+
     int answered = 0;
-    for (auto& [id, r] : found) if (r.state == 1) answered++;
+    for (auto& [id, r] : found)
+        if (r.state == 1)
+            answered++;
+
     juce::String note;
-    bool soft = false;              // true: versions are shown (from last time), the note only informs
-    if (answered > 0) saveCache(found);
-    else {
-        juce::int64 cacheTime = 0;
-        std::map<juce::String, Release> cached;
+    bool soft = false; // true: versions are shown (from last time), the note only informs
+
+    if (answered > 0) {
+        saveCache(found); // for the next time GitHub doesn't answer
+    } else {
         // why GitHub didn't answer, in words
         juce::String why = "GitHub can't be reached right now";
+
         if (apiStatus == 403 || apiStatus == 429) {
             why = "GitHub limits how often it can be asked";
             if (const juce::int64 end = githubLimitEnds(); end > now)
                 why << " (again from " << juce::Time(end * 1000).formatted("%H:%M") << ")";
-        } else if (apiStatus > 0) why = "GitHub answered with an error (" + juce::String(apiStatus) + ")";
+        } else if (apiStatus > 0) {
+            why = "GitHub answered with an error (" + juce::String(apiStatus) + ")";
+        }
+
+        // what Collector saw last time, if anything
+        juce::int64 cacheTime = 0;
+        std::map<juce::String, Release> cached;
+
         if (loadCache(tools, cached, cacheTime)) {
             found = cached;
             soft = true;
-            note = why + ". Collector shows the versions it saw on "
-                 + juce::Time(cacheTime * 1000).formatted("%d %b, %H:%M") + ".";
+            note = why + ". Collector shows the versions it saw on " +
+                   juce::Time(cacheTime * 1000).formatted("%d %b, %H:%M") + ".";
         } else {
             note = why + ". Check your internet connection, then try again (arrow at the top right).";
         }
     }
+
     {
-        std::lock_guard<std::mutex> l(mu);
+        std::lock_guard<std::mutex> lock(mu);
         s.releases = found;
         s.problem = note;
         s.problemSoft = soft;
     }
     triggerAsyncUpdate();
-    // 3. icons of tools that came after this Collector was built
+
+    // ---- 3. icons of tools that came after this Collector was built ----------------------------------------------
+
     for (auto& t : tools) {
-        if (threadShouldExit()) return;
-        bool have;
-        { std::lock_guard<std::mutex> l(mu); have = s.icons[t.id].isValid(); }
-        if (have || t.iconPath.isEmpty()) continue;
-        juce::MemoryBlock mb; int st = 0;
-        if (httpGetData(kRaw + t.iconPath, mb, st, 6000, cancelled, 1000000)) {
-            auto img = juce::ImageFileFormat::loadFrom(mb.getData(), mb.getSize());
-            std::lock_guard<std::mutex> l(mu); s.icons[t.id] = img;
+        if (threadShouldExit())
+            return;
+
+        bool haveIcon;
+        {
+            std::lock_guard<std::mutex> lock(mu);
+            haveIcon = s.icons[t.id].isValid();
+        }
+        if (haveIcon || t.iconPath.isEmpty())
+            continue;
+
+        juce::MemoryBlock png;
+        int iconStatus = 0;
+        if (httpGetData(kRaw + t.iconPath, png, iconStatus, 6000, cancelled, 1000000)) {
+            auto image = juce::ImageFileFormat::loadFrom(png.getData(), png.getSize());
+            std::lock_guard<std::mutex> lock(mu);
+            s.icons[t.id] = image;
         }
     }
+
     {
-        std::lock_guard<std::mutex> l(mu);
+        std::lock_guard<std::mutex> lock(mu);
         s.loading = false;
     }
     triggerAsyncUpdate();
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+//  Releases: from the version list, from GitHub's API, from last time
+// ---------------------------------------------------------------------------------------------------------------------
+
 // One release, checked: a plain tag, our own release page, and this system's installer among its files.
+//   urlKey: the name of a file's address - "url" in our own lists, "browser_download_url" in GitHub's API
 static Release checkedRelease(const juce::String& tag, const juce::String& page, const juce::var& files,
                               const juce::String& repo, const char* urlKey) {
     Release r;
-    r.tag = tag; r.page = page;
-    if (!plainTag(r.tag) || !trustedUrl(r.page)) { r.tag.clear(); r.page.clear(); }
-    if (auto* fs = files.getArray())
-        for (auto& f : *fs) {
-            const juce::String u = f[urlKey].toString();
-            if (installerForThisSystem(u, repo)) { r.asset = u; r.size = (juce::int64)f["size"]; break; }
+    r.tag = tag;
+    r.page = page;
+
+    if (!plainTag(r.tag) || !trustedUrl(r.page)) {
+        r.tag.clear();
+        r.page.clear();
+    }
+
+    if (auto* list = files.getArray())
+        for (auto& f : *list) {
+            const juce::String url = f[urlKey].toString();
+            if (installerForThisSystem(url, repo)) {
+                r.asset = url;
+                r.size = (juce::int64)f["size"];
+                break;
+            }
         }
+
     r.state = r.tag.isNotEmpty() ? 1 : 2;
-    if (r.state == 2) r.error = "no release";
-    else if (r.asset.isEmpty()) r.error = "no installer for this system";
+
+    if (r.state == 2)
+        r.error = "no release";
+    else if (r.asset.isEmpty())
+        r.error = "no installer for this system";
+
     return r;
 }
 
-// asks GitHub's API for a tool's newest release (betas included, like the update notes in the tools)
+// Asks GitHub's API for a tool's newest release (betas included, like the update notes in the tools).
 Release Catalog::fetchRelease(const ToolDef& t, int& status) {
     juce::String body;
     status = 0;
+
     const juce::String api = "https://api.github.com/repos/dmajorsound/" + t.repo + "/releases?per_page=1";
+
     if (httpGet(api, body, status, 6000, [this] { return threadShouldExit(); })) {
-        const juce::var v = juce::JSON::parse(body);
-        const juce::var first = v.isArray() && v.size() > 0 ? v[0] : juce::var();
-        return checkedRelease(first["tag_name"].toString(), first["html_url"].toString(), first["assets"], t.repo, "browser_download_url");
+        const juce::var list = juce::JSON::parse(body);
+        const juce::var newest = list.isArray() && list.size() > 0 ? list[0] : juce::var();
+
+        return checkedRelease(newest["tag_name"].toString(), newest["html_url"].toString(), newest["assets"], t.repo,
+                              "browser_download_url");
     }
+
     Release r;
     r.state = 2;
     r.error = status == 0 ? "no connection" : "GitHub answered " + juce::String(status);
@@ -268,63 +493,95 @@ Release Catalog::fetchRelease(const ToolDef& t, int& status) {
 
 bool fetchVersionList(juce::var& list, int& status, const Cancelled& cancelled) {
     juce::String body;
-    if (!httpGet(kVersions, body, status, 6000, cancelled, 500000)) return false;
+    if (!httpGet(kVersions, body, status, 6000, cancelled, 500000))
+        return false;
+
     list = juce::JSON::parse(body);
     return list.isObject() && (int)list["schema"] == 1;
 }
 
-// the version list from the Collector repository (see tools/make_versions.py): fills found, returns its time
+// The version list from the Collector repository (see tools/make_versions.py). Fills "found", and "time" with the
+// moment the list was made (seconds since 1970). True when at least one tool has a release in it.
 bool Catalog::loadVersionList(const std::vector<ToolDef>& tools, std::map<juce::String, Release>& found,
                               juce::int64& time, int& status, const Cancelled& cancelled) {
     juce::var list;
-    if (!fetchVersionList(list, status, cancelled)) return false;
+    if (!fetchVersionList(list, status, cancelled))
+        return false;
+
     time = (juce::int64)list["generated"];
+
     bool any = false;
     for (auto& t : tools) {
-        const juce::var e = list["tools"][t.id.toRawUTF8()];
-        if (!e.isObject()) continue;
-        found[t.id] = checkedRelease(e["tag"].toString(), e["page"].toString(), e["files"], t.repo, "url");
+        const juce::var entry = list["tools"][t.id.toRawUTF8()];
+        if (!entry.isObject())
+            continue;
+
+        found[t.id] = checkedRelease(entry["tag"].toString(), entry["page"].toString(), entry["files"], t.repo, "url");
         any = any || found[t.id].state == 1;
     }
+
     return any;
 }
 
-// ---- the versions Collector saw last time (for when GitHub doesn't answer) --------------------------------------
-static juce::File cacheFile() { return settings().getFile().getSiblingFile("Collector-versions.json"); }
+// ---------------------------------------------------------------------------------------------------------------------
+//  The versions Collector saw last time
+//
+//  Kept in "Collector-versions.json" next to the settings file, in the same form as the version list, so the same
+//  checks apply when it is read again.
+// ---------------------------------------------------------------------------------------------------------------------
+
+static juce::File cacheFile() {
+    return settings().getFile().getSiblingFile("Collector-versions.json");
+}
 
 void Catalog::saveCache(const std::map<juce::String, Release>& found) {
     auto* root = new juce::DynamicObject();
     root->setProperty("saved", juce::Time::currentTimeMillis() / 1000);
-    auto* tl = new juce::DynamicObject();
+
+    auto* toolList = new juce::DynamicObject();
     for (auto& [id, r] : found) {
-        if (r.state != 1) continue;
-        auto* o = new juce::DynamicObject();
-        o->setProperty("tag", r.tag); o->setProperty("page", r.page);
+        if (r.state != 1)
+            continue;
+
+        auto* entry = new juce::DynamicObject();
+        entry->setProperty("tag", r.tag);
+        entry->setProperty("page", r.page);
+
         juce::Array<juce::var> files;
         if (r.asset.isNotEmpty()) {
-            auto* f = new juce::DynamicObject();
-            f->setProperty("url", r.asset); f->setProperty("size", r.size);
-            files.add(juce::var(f));
+            auto* file = new juce::DynamicObject();
+            file->setProperty("url", r.asset);
+            file->setProperty("size", r.size);
+            files.add(juce::var(file));
         }
-        o->setProperty("files", files);
-        tl->setProperty(id, juce::var(o));
+        entry->setProperty("files", files);
+
+        toolList->setProperty(id, juce::var(entry));
     }
-    root->setProperty("tools", juce::var(tl));
+    root->setProperty("tools", juce::var(toolList));
+
     cacheFile().getParentDirectory().createDirectory();
     cacheFile().replaceWithText(juce::JSON::toString(juce::var(root)), false, false, "\n");
 }
 
 bool Catalog::loadCache(const std::vector<ToolDef>& tools, std::map<juce::String, Release>& found, juce::int64& time) {
     const juce::var root = juce::JSON::parse(cacheFile().loadFileAsString());
-    if (!root.isObject()) return false;
+    if (!root.isObject())
+        return false;
+
     time = (juce::int64)root["saved"];
+
     bool any = false;
     for (auto& t : tools) {
-        const juce::var e = root["tools"][t.id.toRawUTF8()];
-        if (!e.isObject()) continue;
-        found[t.id] = checkedRelease(e["tag"].toString(), e["page"].toString(), e["files"], t.repo, "url");   // (checked again)
+        const juce::var entry = root["tools"][t.id.toRawUTF8()];
+        if (!entry.isObject())
+            continue;
+
+        // (checked again, like everything read from a file)
+        found[t.id] = checkedRelease(entry["tag"].toString(), entry["page"].toString(), entry["files"], t.repo, "url");
         any = any || found[t.id].state == 1;
     }
+
     return any;
 }
 

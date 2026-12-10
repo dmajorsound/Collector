@@ -17,22 +17,22 @@ struct PlanItem {
     ToolDef tool;
     Release release;
     bool uninstall = false;
-    juce::StringArray on;            // the installer's choices / components to install
-    juce::StringArray known;         // every choice the installer has (those not in "on" are switched off)
-    bool visible = false;            // Windows: run the setup with its own pages (Alfred's license page)
+    juce::StringArray on;    // the installer's choices / components to install
+    juce::StringArray known; // every choice the installer has (those not in "on" are switched off)
+    bool visible = false;    // Windows: run the setup with its own pages (Alfred's license page)
 };
 
 struct Plan {
     std::vector<PlanItem> items;
-    juce::Array<juce::File> removeFiles;                                  // old Roomservice files
-    std::vector<std::pair<juce::String, juce::String>> manualLinks;      // tool name, manual address
+    juce::Array<juce::File> removeFiles;                            // old Roomservice files
+    std::vector<std::pair<juce::String, juce::String>> manualLinks; // tool name, manual address
 };
 
 struct ItemStatus {
     enum Phase { waiting, downloading, installing, done, failed, cancelled };
     Phase phase = waiting;
-    double progress = 0.0;           // downloading: 0..1, -1 = size unknown
-    juce::String note;               // failed: the reason
+    double progress = 0.0; // downloading: 0..1, -1 = size unknown
+    juce::String note;     // failed: the reason
 };
 
 class Runner : private juce::Thread, private juce::AsyncUpdater {
@@ -40,11 +40,11 @@ public:
     Runner();
     ~Runner() override;
     void start(const Plan& p);
-    void cancel();                   // stops downloads; an installer that already runs finishes its tool
+    void cancel(); // stops downloads; an installer that already runs finishes its tool
     bool isRunning() const { return running.load(); }
-    std::map<juce::String, ItemStatus> status() const;   // by tool id, plus "roomservice" and "manuals"
-    juce::String current() const;    // "2 of 3 · Binocular 1.3.1"
-    std::function<void()> onChange;  // message thread
+    std::map<juce::String, ItemStatus> status() const; // by tool id, plus "roomservice" and "manuals"
+    juce::String current() const;                      // "2 of 3 · Binocular 1.3.1"
+    std::function<void()> onChange;                    // message thread
     std::function<void()> onFinished;
 
     // Windows: the copy of Collector started with administrator rights runs this and quits (see Main.cpp)
@@ -61,7 +61,7 @@ private:
     mutable std::mutex mu;
     std::map<juce::String, ItemStatus> st;
     juce::String cur;
-    std::atomic<bool> running { false }, stopRequested { false };
+    std::atomic<bool> running{ false }, stopRequested{ false };
 };
 
 // macOS: the shell script that installs the picked tools (run once with administrator rights). Also writes each

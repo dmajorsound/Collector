@@ -1,9 +1,17 @@
 #pragma once
-// Is there a newer Collector? Asks GitHub once at start, in the background (same check as the update note in the tools).
-// A click on the footer note downloads the new Collector and puts it in place:
-//   macOS:   the new Collector.app replaces this one (when its folder can be written; otherwise the disk image opens),
-//            then the new Collector starts
-//   Windows: the new setup runs on its own and starts Collector again when it's done
+// =====================================================================================================================
+//  SelfUpdate.h - is there a newer Collector?
+//
+//  Collector asks once at start, in the background (the same check as the update notes in the tools). When a newer
+//  release is out, the window shows a big friendly note. A click on it downloads the new Collector and puts it in place:
+//
+//    macOS:   the new Collector.app replaces this one (when its folder can be written; otherwise the disk image opens
+//             and the user drags it over), then the new Collector starts
+//    Windows: the new setup runs on its own and starts Collector again when it's done
+//
+//  The work happens on a background thread; the window hears about every change through onChange.
+// =====================================================================================================================
+
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <mutex>
 
@@ -11,28 +19,51 @@ namespace q {
 
 class SelfUpdate : private juce::Thread, private juce::AsyncUpdater {
 public:
-    SelfUpdate();
+    SelfUpdate(); // starts the check right away
     ~SelfUpdate() override;
-    enum State { asking, newerOut, upToDate, downloading, installing, failed };
+
+    // Where the self-update stands.
+    enum State {
+        asking,      // the check is still running
+        newerOut,    // a newer Collector is out (tag(), page())
+        upToDate,    // this is the newest Collector - or GitHub couldn't be asked (then nothing is shown)
+        downloading, // the new Collector is coming in (progress())
+        installing,  // it is being put in place
+        failed       // something went wrong (error())
+    };
+
     State state() const { return st.load(); }
-    juce::String tag() const;        // the newer release, e.g. "v1.1"
-    juce::String page() const;       // its release page
-    double progress() const;
-    juce::String error() const;
-    void install();                  // download and put in place (the click on the note)
-    std::function<void()> onChange;  // message thread
-    std::function<void()> onQuitForUpdate;   // the new Collector is starting: this one should quit
+
+    juce::String tag() const;   // the newer release, e.g. "v1.4"
+    juce::String page() const;  // its release page on GitHub
+    double progress() const;    // while downloading: 0..1
+    juce::String error() const; // when failed: what went wrong, in plain words
+
+    // The click on the note: download the new Collector and put it in place. (Without an installer for this system,
+    // the release page opens in the browser instead.)
+    void install();
+
+    std::function<void()> onChange;        // something changed (called on the message thread)
+    std::function<void()> onQuitForUpdate; // the new Collector is starting: this one should quit now
 
 private:
-    void run() override;
-    void handleAsyncUpdate() override;
-    void check();
-    void apply();
-    std::atomic<State> st { asking };
+    void run() override;               // the background thread: check() or apply()
+    void handleAsyncUpdate() override; // passes changes on to the window
+
+    void check(); // is a newer Collector out?
+    void apply(); // download it and put it in place
+
+    std::atomic<State> st{ asking };
+
+    // shared between the background thread and the window - only touched under the lock
     mutable std::mutex mu;
-    juce::String tg, pg, asset, err;
-    double prog = 0.0;
-    bool wantInstall = false, quitNow = false;
+    juce::String tg;          // the newer release's tag
+    juce::String pg;          // its release page
+    juce::String asset;       // its installer for this system (empty: none)
+    juce::String err;         // what went wrong
+    double prog = 0.0;        // download progress
+    bool wantInstall = false; // the next run of the thread installs (instead of checking)
+    bool quitNow = false;     // the new Collector has been started
 };
 
 } // namespace q

@@ -1,95 +1,210 @@
-// See Net.h. The download is the one from Ahh! and OLAAF (UpdateCheck.cpp), made into a plain function.
+// =====================================================================================================================
+//  Net.cpp - Collector's two network calls (see Net.h)
+//
+//  1. httpGet / httpGetData: read a small text or file (the version list, tools.json, a license, an icon)
+//  2. download:              download an installer into a file, with progress, safely
+//
+//  The download is the same one Ahh! and OLAAF use for their own updates (UpdateCheck.cpp), made into a plain
+//  function here.
+// =====================================================================================================================
+
 #include "Net.h"
 #include "Util.h"
 
 namespace q {
 
-static std::atomic<juce::int64> limitEnds { 0 };
-juce::int64 githubLimitEnds() { return limitEnds.load(); }
+// ---------------------------------------------------------------------------------------------------------------------
+//  GitHub's request limit
+//
+//  When GitHub refuses a request because too many came from this internet connection (status 403 or 429), it says in
+//  the header "X-RateLimit-Reset" when the limit ends. We keep that time, so the window can say "again from 15:40".
+// ---------------------------------------------------------------------------------------------------------------------
 
-static juce::String userAgent() { return "User-Agent: Collector/" Q_VERSION_FULL " (dmajorsound)\r\n"; }
+static std::atomic<juce::int64> limitEnds{ 0 }; // seconds since 1970, 0 = GitHub never said no
 
-bool httpGetData(const juce::String& url, juce::MemoryBlock& data, int& status, int timeoutMs, const Cancelled& cancelled, int maxBytes) {
+juce::int64 githubLimitEnds() {
+    return limitEnds.load();
+}
+
+// Every request says who is asking - GitHub refuses requests without a "User-Agent".
+static juce::String userAgent() {
+    return "User-Agent: Collector/" Q_VERSION_FULL " (dmajorsound)\r\n";
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+//  Reading a small text or file
+// ---------------------------------------------------------------------------------------------------------------------
+
+bool httpGetData(const juce::String& url, juce::MemoryBlock& data, int& status, int timeoutMs,
+                 const Cancelled& cancelled, int maxBytes) {
     status = 0;
     data.reset();
-    if (!trustedUrl(url) && !url.startsWith("https://api.github.com/repos/dmajorsound/")) return false;
+
+    // only our own places (see trustedUrl), and GitHub's API for our own repositories
+    if (!trustedUrl(url) && !url.startsWith("https://api.github.com/repos/dmajorsound/"))
+        return false;
+
     juce::WebInputStream in(juce::URL(url), false);
     in.withExtraHeaders("Accept: application/vnd.github+json\r\n" + userAgent())
-      .withConnectionTimeout(timeoutMs)
-      .withNumRedirectsToFollow(5);
-    if (!in.connect(nullptr)) return false;
+        .withConnectionTimeout(timeoutMs)
+        .withNumRedirectsToFollow(5);
+
+    if (!in.connect(nullptr))
+        return false; // no connection at all (status stays 0)
+
     status = in.getStatusCode();
+
     if (status == 403 || status == 429) {
-        // GitHub's request limit: remember when it ends ("X-RateLimit-Reset", seconds since 1970)
-        const auto h = in.getResponseHeaders();
-        for (auto& k : h.getAllKeys())
-            if (k.equalsIgnoreCase("X-RateLimit-Reset")) limitEnds.store(h[k].getLargeIntValue());
+        // GitHub's request limit: remember when it ends
+        const auto headers = in.getResponseHeaders();
+        for (auto& key : headers.getAllKeys())
+            if (key.equalsIgnoreCase("X-RateLimit-Reset"))
+                limitEnds.store(headers[key].getLargeIntValue());
     }
-    if (status != 200) return false;
+
+    if (status != 200)
+        return false;
+
+    // read in small pieces, so a cancel or a stalled connection is noticed quickly
     juce::MemoryOutputStream out;
-    const double until = juce::Time::getMillisecondCounterHiRes() + timeoutMs * 2.0;
+    const double giveUpAt = juce::Time::getMillisecondCounterHiRes() + timeoutMs * 2.0;
+
     while (!in.isExhausted() && (int)out.getDataSize() < maxBytes) {
-        if (cancelled && cancelled()) return false;
-        char buf[8192];
-        const int n = in.read(buf, (int)sizeof(buf));
-        if (n <= 0) break;
-        out.write(buf, (size_t)n);
-        if (juce::Time::getMillisecondCounterHiRes() > until) return false;
+        if (cancelled && cancelled())
+            return false;
+
+        char buffer[8192];
+        const int got = in.read(buffer, (int)sizeof(buffer));
+        if (got <= 0)
+            break;
+
+        out.write(buffer, (size_t)got);
+
+        if (juce::Time::getMillisecondCounterHiRes() > giveUpAt)
+            return false;
     }
-    if (in.isError()) return false;
+
+    if (in.isError())
+        return false;
+
     data = out.getMemoryBlock();
     return true;
 }
 
-bool httpGet(const juce::String& url, juce::String& body, int& status, int timeoutMs, const Cancelled& cancelled, int maxBytes) {
-    juce::MemoryBlock mb;
+bool httpGet(const juce::String& url, juce::String& body, int& status, int timeoutMs, const Cancelled& cancelled,
+             int maxBytes) {
+    juce::MemoryBlock bytes;
     body.clear();
-    if (!httpGetData(url, mb, status, timeoutMs, cancelled, maxBytes)) return false;
-    body = mb.toString();
+
+    if (!httpGetData(url, bytes, status, timeoutMs, cancelled, maxBytes))
+        return false;
+
+    body = bytes.toString(); // (UTF-8)
     return true;
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+//  Downloading an installer
+//
+//  The file is first written as "<name>.part" and only renamed to its real name when it arrived completely - exactly
+//  as many bytes as the server announced. So a broken download never looks like a finished one.
+// ---------------------------------------------------------------------------------------------------------------------
 
 bool download(const juce::String& url, const juce::File& target, const std::function<void(double)>& progress,
               const Cancelled& cancelled, juce::String& error) {
     const juce::File part = target.getSiblingFile(target.getFileName() + ".part");
     error = "no connection";
-    if (!trustedUrl(url)) { error = "not one of our files"; return false; }
-    if (!target.getParentDirectory().createDirectory()) { error = "the folder can't be written"; return false; }
-    part.deleteFile();
-    juce::int64 total = -1, done = 0;
+
+    if (!trustedUrl(url)) {
+        error = "not one of our files";
+        return false;
+    }
+
+    if (!target.getParentDirectory().createDirectory()) {
+        error = "the folder can't be written";
+        return false;
+    }
+
+    part.deleteFile(); // (a left-over from an earlier, broken try)
+
+    juce::int64 total = -1; // what the server announced (-1: it didn't say)
+    juce::int64 done = 0;   // what arrived so far
     bool whole = false;
+
     {
         juce::WebInputStream in(juce::URL(url), false);
         in.withExtraHeaders(userAgent())
-          .withConnectionTimeout(30000)      // also: gives up when nothing arrives for 30 s
-          .withNumRedirectsToFollow(5);      // GitHub hands the file out from objects.githubusercontent.com
+            .withConnectionTimeout(30000) // also: gives up when nothing arrives for 30 s
+            .withNumRedirectsToFollow(5); // GitHub hands the file out from objects.githubusercontent.com
+
         if (!(cancelled && cancelled()) && in.connect(nullptr)) {
             const int code = in.getStatusCode();
-            if (code != 200) error = "the server answered " + juce::String(code);
-            else if (auto out = part.createOutputStream(0x10000)) {
+
+            if (code != 200) {
+                error = "the server answered " + juce::String(code);
+            } else if (auto out = part.createOutputStream(0x10000)) {
                 total = in.getTotalLength();
-                juce::HeapBlock<char> buf(0x10000);
+                juce::HeapBlock<char> buffer(0x10000);
                 error = "the connection broke off";
+
                 while (!in.isExhausted() && !in.isError()) {
-                    if (cancelled && cancelled()) break;
-                    const int n = in.read(buf.get(), 0x10000);
-                    if (n <= 0) break;
-                    if (!out->write(buf.get(), (size_t)n)) { error = "the disk is full or the folder can't be written"; done = -1; break; }
-                    done += n;
-                    if (progress) progress(total > 0 ? juce::jlimit(0.0, 1.0, (double)done / (double)total) : -1.0);
-                    if (total > 0 && done >= total) break;
+                    if (cancelled && cancelled())
+                        break;
+
+                    const int got = in.read(buffer.get(), 0x10000);
+                    if (got <= 0)
+                        break;
+
+                    if (!out->write(buffer.get(), (size_t)got)) {
+                        error = "the disk is full or the folder can't be written";
+                        done = -1;
+                        break;
+                    }
+
+                    done += got;
+
+                    // progress 0..1, or -1 while the size is unknown
+                    if (progress)
+                        progress(total > 0 ? juce::jlimit(0.0, 1.0, (double)done / (double)total) : -1.0);
+
+                    if (total > 0 && done >= total)
+                        break;
                 }
+
                 out->flush();
-                out.reset();
-                // whole: exactly as long as the server said (without a length: an installer, not an error page)
-                whole = done > 0 && !in.isError() && (total > 0 ? done == total && part.getSize() == total : done > 100000);
-            } else error = "the folder can't be written";
+                out.reset(); // closes the file before its size is checked
+
+                // complete = exactly as long as the server said; without a length: big enough to be an installer
+                // and not an error page
+                if (total > 0)
+                    whole = done == total && part.getSize() == total && !in.isError();
+                else
+                    whole = done > 100000 && !in.isError();
+            } else {
+                error = "the folder can't be written";
+            }
         }
     }
-    if (cancelled && cancelled()) { part.deleteFile(); error = "cancelled"; return false; }
-    if (!whole) { part.deleteFile(); return false; }
+
+    if (cancelled && cancelled()) {
+        part.deleteFile();
+        error = "cancelled";
+        return false;
+    }
+
+    if (!whole) {
+        part.deleteFile();
+        return false;
+    }
+
+    // complete: give it its real name
     target.deleteFile();
-    if (!part.moveFileTo(target)) { part.deleteFile(); error = "the file can't be saved"; return false; }
+    if (!part.moveFileTo(target)) {
+        part.deleteFile();
+        error = "the file can't be saved";
+        return false;
+    }
+
     error.clear();
     return true;
 }

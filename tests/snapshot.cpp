@@ -1,11 +1,17 @@
-// Linux only, not shipped: draws Collector's window in a few made-up states into PNG files, so the layout can be checked
-// without a Mac or a PC.   q_snapshot <folder>
+// =====================================================================================================================
+//  snapshot.cpp - q_snapshot <folder>   (Linux only, not shipped)
+//
+//  Draws Collector's window in a few made-up states (light and dark, picking, installing, finished, update note) into
+//  PNG files, so the layout can be checked without a Mac or a PC. Nothing here asks GitHub or looks at the computer.
+// =====================================================================================================================
+
 #include "MainComponent.h"
 #include "Look.h"
 #include "QData.h"
 
 using namespace q;
 
+// One picture of the window, at the given scale (2 = Retina).
 static void shot(MainComponent& c, const juce::File& f, float scale) {
     auto img = c.createComponentSnapshot(c.getLocalBounds(), true, scale);
     f.deleteFile();
@@ -23,15 +29,20 @@ int main(int argc, char** argv) {
     const char* tags[] = { "v1.4.0", "v0.52-beta", "v1.3.1", "v0.8.10" };
     const juce::int64 sizes[] = { 9500000, 360000000, 7000000, 2500000 };
     for (int i = 0; i < (int)s.tools.size() && i < 4; i++) {
-        Release r; r.state = 1; r.tag = tags[i];
+        Release r;
+        r.state = 1;
+        r.tag = tags[i];
         r.page = "https://github.com/dmajorsound/" + s.tools[(size_t)i].repo + "/releases/tag/" + tags[i];
-        r.asset = "https://github.com/dmajorsound/" + s.tools[(size_t)i].repo + "/releases/download/" + tags[i] + "/x-mac.dmg";
+        r.asset = "https://github.com/dmajorsound/" + s.tools[(size_t)i].repo + "/releases/download/" + tags[i] +
+                  "/x-mac.dmg";
         r.size = sizes[i];
         s.releases[s.tools[(size_t)i].id] = r;
         int sz = 0;
-        if (auto* d = QData::getNamedResource((s.tools[(size_t)i].id + "_png").toRawUTF8(), sz)) s.icons[s.tools[(size_t)i].id] = juce::ImageFileFormat::loadFrom(d, (size_t)sz);
+        if (auto* d = QData::getNamedResource((s.tools[(size_t)i].id + "_png").toRawUTF8(), sz))
+            s.icons[s.tools[(size_t)i].id] = juce::ImageFileFormat::loadFrom(d, (size_t)sz);
     }
-    s.loading = false; s.listFromNetwork = true;
+    s.loading = false;
+    s.listFromNetwork = true;
     std::map<juce::String, InstalledInfo> inst;
     inst["ahh"] = { true, "1.3.5", { "vst3", "au" } };
     inst["alfred"] = { true, "0.52.0", { "vst3" } };
@@ -69,7 +80,8 @@ int main(int argc, char** argv) {
     Look::get().setMode(Look::light);
     {
         auto s2 = s;
-        s2.problem = "GitHub limits how often it can be asked (again from 15:40). Collector shows the versions it saw on 08 Dec, 14:20.";
+        s2.problem = "GitHub limits how often it can be asked (again from 15:40). Collector shows the versions it saw "
+                     "on 08 Dec, 14:20.";
         s2.problemSoft = true;
         MainComponent c(true);
         c.setTestState(s2, inst, 0, {}, {});
@@ -77,8 +89,14 @@ int main(int argc, char** argv) {
     }
     {
         auto s3 = s;
-        for (auto& [id, r] : s3.releases) { r.state = 2; r.error = "no connection"; r.asset.clear(); r.tag.clear(); }
-        s3.problem = "GitHub can't be reached right now. Check your internet connection, then try again (arrow at the top right).";
+        for (auto& [id, r] : s3.releases) {
+            r.state = 2;
+            r.error = "no connection";
+            r.asset.clear();
+            r.tag.clear();
+        }
+        s3.problem = "GitHub can't be reached right now. Check your internet connection, then try again (arrow at the "
+                     "top right).";
         s3.problemSoft = false;
         MainComponent c(true);
         c.setTestState(s3, inst, 0, {}, {});

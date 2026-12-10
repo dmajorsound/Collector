@@ -1,32 +1,54 @@
+// =====================================================================================================================
+//  Look.h - Collector's look
+//
+//  The colors and fonts of the dmajorsound tools (Mulish + Red Hat Mono, built into the app), in light and dark.
+//  Light is white with thin lines - no gray surfaces. The look follows the system unless the user picked one with a
+//  click on the Collector icon: System -> Dark -> Light.
+// =====================================================================================================================
+
 #pragma once
-// Collector's look: the colors and fonts of the dmajorsound tools (Mulish + Red Hat Mono, built in), light and dark.
-// Light is white with thin lines - no gray surfaces. The look follows the system unless the user picked one
-// (a click on the Collector icon: System -> Dark -> Light).
+
 #include <juce_gui_basics/juce_gui_basics.h>
 
 namespace q {
 
+// The colors of one look (light or dark).
 struct Palette {
-    juce::Colour bg, ink, sub, line, accent, red, redText, green, barBg;
+    juce::Colour bg;      // window background
+    juce::Colour ink;     // main text
+    juce::Colour sub;     // quieter text: hints, labels, versions
+    juce::Colour line;    // thin dividing lines, unchecked boxes
+    juce::Colour accent;  // dmajorsound blue: buttons, ticked boxes, progress
+    juce::Colour red;     // the light red dot of the update note
+    juce::Colour redText; // red text: updates, errors
+    juce::Colour green;   // "Up to date", "Done"
+    juce::Colour barBg;   // the empty part of a progress bar
 };
 
 class Look {
 public:
+    // There is one Look for the whole app.
     static Look& get();
-    enum Mode { system = 0, dark = 1, light = 2 };
-    Mode mode() const { return md; }
-    void setMode(Mode m);                       // (kept in Collector's settings)
-    bool isDark() const;
-    const Palette& pal() const { return isDark() ? darkPal : lightPal; }
-    juce::String modeName() const;
 
-    juce::Font sans(float size, int weight = 400) const;   // weight: 400 regular, 600 semibold, 700 bold
+    enum Mode { system = 0, dark = 1, light = 2 };
+
+    Mode mode() const { return md; }
+    void setMode(Mode m);          // (kept in Collector's settings)
+    bool isDark() const;           // the look in use right now (system mode asks the operating system)
+    juce::String modeName() const; // "System", "Dark" or "Light", for the hint line
+    const Palette& pal() const { return isDark() ? darkPal : lightPal; }
+
+    // Fonts. weight: 400 regular, 600 semibold, 700 bold.
+    juce::Font sans(float size, int weight = 400) const;
     juce::Font mono(float size) const;
+
+    // Pictures: the Collector icon (vector) and the dmajorsound logo for the current look.
     juce::Drawable* qIcon() const { return qIconDrawable.get(); }
     juce::Image logo() const { return isDark() ? logoDark : logoLight; }
 
 private:
     Look();
+
     Mode md = system;
     Palette lightPal, darkPal;
     juce::Typeface::Ptr regular, semibold, bold, monoFace;
@@ -34,9 +56,9 @@ private:
     juce::Image logoLight, logoDark;
 };
 
-// small drawings for the marks the fonts don't have: a check mark, an arrow, the refresh arrow
-void drawCheck(juce::Graphics& g, juce::Rectangle<float> r, juce::Colour c, float thickness);
-void drawArrowRight(juce::Graphics& g, juce::Rectangle<float> r, juce::Colour c);
-void drawRefresh(juce::Graphics& g, juce::Rectangle<float> r, juce::Colour c);
+// Small drawings for marks the fonts don't have (drawn, so they look the same on every computer).
+void drawCheck(juce::Graphics& g, juce::Rectangle<float> r, juce::Colour c, float thickness); // a check mark
+void drawArrowRight(juce::Graphics& g, juce::Rectangle<float> r, juce::Colour c);             // ->
+void drawRefresh(juce::Graphics& g, juce::Rectangle<float> r, juce::Colour c);                // the round refresh arrow
 
 } // namespace q
