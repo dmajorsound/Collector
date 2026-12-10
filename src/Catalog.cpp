@@ -22,6 +22,10 @@ namespace q {
 static const char* kList = "https://raw.githubusercontent.com/dmajorsound/Collector/main/tools.json";
 
 // the version list the GitHub Action "Versions" keeps up to date (see tools/make_versions.py)
+// The version list comes from dmajorsound.com first: the website asks GitHub itself (every 5 minutes at the most) and
+// has the newest releases within minutes of a release. The file on the "versions" branch is the second source: GitHub
+// runs its scheduled action late, sometimes hours.
+static const char* kVersionsSite = "https://dmajorsound.com/software/dl.php?info=all";
 static const char* kVersions = "https://raw.githubusercontent.com/dmajorsound/Collector/versions/versions.json";
 
 // the Collector repository itself, for the icons of new tools
@@ -492,12 +496,22 @@ Release Catalog::fetchRelease(const ToolDef& t, int& status) {
 }
 
 bool fetchVersionList(juce::var& list, int& status, const Cancelled& cancelled) {
-    juce::String body;
-    if (!httpGet(kVersions, body, status, 6000, cancelled, 500000))
-        return false;
+    // 1. the website, 2. the file on the "versions" branch; each must have at least one tool in it
+    for (auto* url : { kVersionsSite, kVersions }) {
+        if (cancelled && cancelled())
+            return false;
 
-    list = juce::JSON::parse(body);
-    return list.isObject() && (int)list["schema"] == 1;
+        juce::String body;
+        if (!httpGet(url, body, status, 6000, cancelled, 500000))
+            continue;
+
+        list = juce::JSON::parse(body);
+        if (list.isObject() && (int)list["schema"] == 1 && list["tools"].getDynamicObject() != nullptr
+            && list["tools"].getDynamicObject()->getProperties().size() > 0)
+            return true;
+    }
+
+    return false;
 }
 
 // The version list from the Collector repository (see tools/make_versions.py). Fills "found", and "time" with the
