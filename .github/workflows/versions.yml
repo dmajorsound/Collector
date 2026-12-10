@@ -1,7 +1,9 @@
-# Keeps versions.json up to date: the newest release of every tool, and of Collector. Runs every 15 minutes and
-# can be started by hand ("Run workflow", e.g. right after a tool's release). The file lives on its own branch
-# "versions", so it never starts a build. Collector reads it from:
-#   https://raw.githubusercontent.com/dmajorsound/Collector/versions/versions.json
+# Keeps versions.json up to date: the newest release of every tool, of the apps with an update note (AAFugo, MARK,
+# Separator, Assembler) and of Collector. Runs every 15 minutes and can be started by hand ("Run workflow", e.g. right
+# after a tool's release). The files live on their own branch "versions", so they never start a build.
+#   Collector and Assembler read: https://raw.githubusercontent.com/dmajorsound/Collector/versions/versions.json
+#   The update notes in the tools read (same shape as GitHub's API answer, one file per repository):
+#   https://raw.githubusercontent.com/dmajorsound/Collector/versions/releases/<Repo>.json
 name: Versions
 
 on:
@@ -27,7 +29,7 @@ jobs:
       - name: Ask GitHub for the newest releases
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 tools/make_versions.py "$RUNNER_TEMP/versions.json"
+        run: python3 tools/make_versions.py "$RUNNER_TEMP/out/versions.json"
       - name: Save on the branch "versions" (only when something changed)
         run: |
           git config user.name "Collector versions"
@@ -40,11 +42,12 @@ jobs:
             git rm -rq --cached . && git clean -fdxq
           fi
           # compare without the time stamp, so an unchanged list makes no commit
-          new_body=$(python3 -c "import json,sys;d=json.load(open(sys.argv[1]));d.pop('generated');print(json.dumps(d,sort_keys=True))" "$RUNNER_TEMP/versions.json")
+          new_body=$(python3 -c "import json,sys;d=json.load(open(sys.argv[1]));d.pop('generated');print(json.dumps(d,sort_keys=True))" "$RUNNER_TEMP/out/versions.json")
           old_body=$( [ -f versions.json ] && python3 -c "import json,sys;d=json.load(open(sys.argv[1]));d.pop('generated',None);print(json.dumps(d,sort_keys=True))" versions.json || echo none)
           if [ "$new_body" = "$old_body" ]; then echo "no change"; exit 0; fi
-          cp "$RUNNER_TEMP/versions.json" versions.json
-          git add versions.json
+          cp "$RUNNER_TEMP/out/versions.json" versions.json
+          rm -rf releases && cp -r "$RUNNER_TEMP/out/releases" releases
+          git add versions.json releases
           git commit -q -m "versions.json: $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -q origin versions
           cat versions.json
