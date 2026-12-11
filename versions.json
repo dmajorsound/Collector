@@ -65,7 +65,7 @@
   "page": "https://github.com/dmajorsound/Collector/releases/tag/v1.4",
   "tag": "v1.4"
  },
- "generated": 1796937157,
+ "generated": 1796991072,
  "schema": 1,
  "tools": {
   "ahh": {
@@ -93,24 +93,24 @@
   "alfred": {
    "files": [
     {
-     "size": 43502,
-     "url": "https://github.com/dmajorsound/Alfred-Denoiser/releases/download/v0.53-beta/Alfred-0.53-beta-mac-uninstall.pkg"
+     "size": 43508,
+     "url": "https://github.com/dmajorsound/Alfred-Denoiser/releases/download/v0.54-beta/Alfred-0.54-beta-mac-uninstall.pkg"
     },
     {
-     "size": 341650967,
-     "url": "https://github.com/dmajorsound/Alfred-Denoiser/releases/download/v0.53-beta/Alfred-0.53-beta-mac.dmg"
+     "size": 341696787,
+     "url": "https://github.com/dmajorsound/Alfred-Denoiser/releases/download/v0.54-beta/Alfred-0.54-beta-mac.dmg"
     },
     {
-     "size": 317681822,
-     "url": "https://github.com/dmajorsound/Alfred-Denoiser/releases/download/v0.53-beta/Alfred_0.53_beta_installer_win64.exe"
+     "size": 317692627,
+     "url": "https://github.com/dmajorsound/Alfred-Denoiser/releases/download/v0.54-beta/Alfred_0.54_beta_installer_win64.exe"
     },
     {
-     "size": 2103502,
-     "url": "https://github.com/dmajorsound/Alfred-Denoiser/releases/download/v0.53-beta/Alfred_0.53_beta_uninstaller_win64.exe"
+     "size": 2103503,
+     "url": "https://github.com/dmajorsound/Alfred-Denoiser/releases/download/v0.54-beta/Alfred_0.54_beta_uninstaller_win64.exe"
     }
    ],
-   "page": "https://github.com/dmajorsound/Alfred-Denoiser/releases/tag/v0.53-beta",
-   "tag": "v0.53-beta"
+   "page": "https://github.com/dmajorsound/Alfred-Denoiser/releases/tag/v0.54-beta",
+   "tag": "v0.54-beta"
   },
   "binocular": {
    "files": [
