@@ -27,7 +27,7 @@ int main(int argc, char** argv) {
     Catalog::Snapshot s;
     Catalog::parse(juce::String::fromUTF8(QData::tools_json, QData::tools_jsonSize), s.tools, s.extras);
     const char* tags[] = { "v1.5.5", "v0.55-beta", "v1.4.0", "v1.0.3" };
-    const juce::int64 sizes[] = { 9500000, 90000000, 7000000, 2500000 };
+    const juce::int64 sizes[] = { 9500000, 23071000, 7000000, 2500000 };
     for (int i = 0; i < (int)s.tools.size() && i < 4; i++) {
         Release r;
         r.state = 1;
