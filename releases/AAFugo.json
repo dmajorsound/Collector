@@ -2,27 +2,27 @@
  {
   "assets": [
    {
-    "browser_download_url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.2.4/AAFUGO-0.2.4-mac-uninstall.pkg",
-    "name": "AAFUGO-0.2.4-mac-uninstall.pkg",
+    "browser_download_url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.2.5/AAFUGO-0.2.5-mac-uninstall.pkg",
+    "name": "AAFUGO-0.2.5-mac-uninstall.pkg",
     "size": 43235
    },
    {
-    "browser_download_url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.2.4/AAFUGO-0.2.4-mac.dmg",
-    "name": "AAFUGO-0.2.4-mac.dmg",
-    "size": 748406
+    "browser_download_url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.2.5/AAFUGO-0.2.5-mac.dmg",
+    "name": "AAFUGO-0.2.5-mac.dmg",
+    "size": 750900
    },
    {
-    "browser_download_url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.2.4/AAFUGO-0.2.4-win64-uninstall.exe",
-    "name": "AAFUGO-0.2.4-win64-uninstall.exe",
+    "browser_download_url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.2.5/AAFUGO-0.2.5-win64-uninstall.exe",
+    "name": "AAFUGO-0.2.5-win64-uninstall.exe",
     "size": 2104368
    },
    {
-    "browser_download_url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.2.4/AAFUGO-0.2.4-win64.exe",
-    "name": "AAFUGO-0.2.4-win64.exe",
-    "size": 2293380
+    "browser_download_url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.2.5/AAFUGO-0.2.5-win64.exe",
+    "name": "AAFUGO-0.2.5-win64.exe",
+    "size": 2294572
    }
   ],
-  "html_url": "https://github.com/dmajorsound/AAFugo/releases/tag/v0.2.4",
-  "tag_name": "v0.2.4"
+  "html_url": "https://github.com/dmajorsound/AAFugo/releases/tag/v0.2.5",
+  "tag_name": "v0.2.5"
  }
 ]

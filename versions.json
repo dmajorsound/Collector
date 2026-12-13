@@ -4,23 +4,23 @@
    "files": [
     {
      "size": 43235,
-     "url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.2.4/AAFUGO-0.2.4-mac-uninstall.pkg"
+     "url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.2.5/AAFUGO-0.2.5-mac-uninstall.pkg"
     },
     {
-     "size": 748406,
-     "url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.2.4/AAFUGO-0.2.4-mac.dmg"
+     "size": 750900,
+     "url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.2.5/AAFUGO-0.2.5-mac.dmg"
     },
     {
      "size": 2104368,
-     "url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.2.4/AAFUGO-0.2.4-win64-uninstall.exe"
+     "url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.2.5/AAFUGO-0.2.5-win64-uninstall.exe"
     },
     {
-     "size": 2293380,
-     "url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.2.4/AAFUGO-0.2.4-win64.exe"
+     "size": 2294572,
+     "url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.2.5/AAFUGO-0.2.5-win64.exe"
     }
    ],
-   "page": "https://github.com/dmajorsound/AAFugo/releases/tag/v0.2.4",
-   "tag": "v0.2.4"
+   "page": "https://github.com/dmajorsound/AAFugo/releases/tag/v0.2.5",
+   "tag": "v0.2.5"
   },
   "assembler": {
    "files": [
@@ -65,7 +65,7 @@
   "page": "https://github.com/dmajorsound/Collector/releases/tag/v1.4",
   "tag": "v1.4"
  },
- "generated": 1797191324,
+ "generated": 1797192604,
  "schema": 1,
  "tools": {
   "ahh": {
@@ -93,24 +93,24 @@
   "alfred": {
    "files": [
     {
-     "size": 43508,
-     "url": "https://github.com/dmajorsound/Alfred-Denoiser/releases/download/v0.54-beta/Alfred-0.54-beta-mac-uninstall.pkg"
+     "size": 43526,
+     "url": "https://github.com/dmajorsound/Alfred-Denoiser/releases/download/v0.55-beta/Alfred-0.55-beta-mac-uninstall.pkg"
     },
     {
-     "size": 341696787,
-     "url": "https://github.com/dmajorsound/Alfred-Denoiser/releases/download/v0.54-beta/Alfred-0.54-beta-mac.dmg"
+     "size": 23071000,
+     "url": "https://github.com/dmajorsound/Alfred-Denoiser/releases/download/v0.55-beta/Alfred-0.55-beta-mac.dmg"
     },
     {
-     "size": 317692627,
-     "url": "https://github.com/dmajorsound/Alfred-Denoiser/releases/download/v0.54-beta/Alfred_0.54_beta_installer_win64.exe"
+     "size": 14905849,
+     "url": "https://github.com/dmajorsound/Alfred-Denoiser/releases/download/v0.55-beta/Alfred_0.55_beta_installer_win64.exe"
     },
     {
-     "size": 2103503,
-     "url": "https://github.com/dmajorsound/Alfred-Denoiser/releases/download/v0.54-beta/Alfred_0.54_beta_uninstaller_win64.exe"
+     "size": 2103499,
+     "url": "https://github.com/dmajorsound/Alfred-Denoiser/releases/download/v0.55-beta/Alfred_0.55_beta_uninstaller_win64.exe"
     }
    ],
-   "page": "https://github.com/dmajorsound/Alfred-Denoiser/releases/tag/v0.54-beta",
-   "tag": "v0.54-beta"
+   "page": "https://github.com/dmajorsound/Alfred-Denoiser/releases/tag/v0.55-beta",
+   "tag": "v0.55-beta"
   },
   "binocular": {
    "files": [
