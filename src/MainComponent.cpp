@@ -1371,6 +1371,14 @@ Plan MainComponent::makePlan(const ToolDef* uninstallOnly) const {
         it.release = snap.releases.at(t.id);
         it.uninstall = uninstallOnly != nullptr;
 
+        // old files are cleared away only by the version that no longer has them ("since" in remove_old): an older
+        // release (Alfred 0.54 still uses its Restore/Sidon models) keeps them
+        if (it.tool.os.oldSince.isNotEmpty() && newer(it.tool.os.oldSince, it.release.tag)) {
+            it.tool.os.oldFolder.clear();
+            it.tool.os.oldFiles.clear();
+            it.tool.os.oldReceipts.clear();
+        }
+
         // every choice the tool's installer has, and the ones to switch on
         for (auto& [f, c] : t.os.formats) {
             it.known.addIfNotAlreadyThere(c);

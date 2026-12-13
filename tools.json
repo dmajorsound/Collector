@@ -40,6 +40,7 @@
         "formats": { "vst3": "vst3", "au": "au", "clap": "clap" },
         "always": ["neural"],
         "remove_old": {
+          "since": "0.55",
           "folder": "/Library/Application Support/dmajorsound/Alfred",
           "files": ["restore.fp16.onnx", "restore-LICENSE-OpenRAIL.txt", "ENHANCE-NOTICES.txt",
                      "sidon-predictor.onnx", "sidon-vocoder.onnx", "Sidon-LICENSE-MIT.txt"],
@@ -53,6 +54,7 @@
         "formats": { "vst3": "vst3", "clap": "clap" },
         "always": ["neural"],
         "remove_old": {
+          "since": "0.55",
           "folder": "%PROGRAMDATA%\\dmajorsound\\Alfred",
           "files": ["restore.fp16.onnx", "restore-LICENSE-OpenRAIL.txt", "ENHANCE-NOTICES.txt",
                      "sidon-predictor.onnx", "sidon-vocoder.onnx", "Sidon-LICENSE-MIT.txt"]

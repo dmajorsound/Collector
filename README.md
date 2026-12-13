@@ -41,7 +41,7 @@ Add an entry to `tools.json` and an icon to `resources/icons/` (256 px PNG):
 | `win.appid` | Inno Setup AppId (uninstall key `<appid>_is1`) |
 | `win.admin` | the setup needs administrator rights |
 | `win.visible_with` | with these extras the setup shows its own pages instead of running silently |
-| `remove_old` | old files a newer version no longer has: `folder` (only `/Library/Application Support/dmajorsound/<tool>` or `%PROGRAMDATA%\dmajorsound\<tool>`), `files` (names in it), `receipts` (macOS package ids to forget). After the tool's installer ran without an error, Collector removes those still there. Alfred uses it for the Restore/Sidon models it had until 0.54 |
+| `remove_old` | old files a newer version no longer has: `folder` (only `/Library/Application Support/dmajorsound/<tool>` or `%PROGRAMDATA%\dmajorsound\<tool>`), `files` (names in it), `receipts` (macOS package ids to forget), `since` (only when the version installed is this or newer). After the tool's installer ran without an error, Collector removes those still there. Alfred uses it for the Restore/Sidon models it had until 0.54 |
 
 The build checks `tools.json`. A push that only changes `tools.json` doesn't build a new Collector.
 

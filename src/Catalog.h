@@ -40,6 +40,7 @@ struct OsDef {
     juce::String oldFolder;        // the folder they lie in ("/Library/Application Support/dmajorsound/Alfred")
     juce::StringArray oldFiles;    // their names inside it ("restore.fp16.onnx", ...)
     juce::StringArray oldReceipts; // macOS: package ids for macOS to forget ("com.dmajorsound.alfred.restore")
+    juce::String oldSince;         // only when the version installed is this one or newer ("0.55"; empty: always)
 
     bool valid = false; // passed all checks (see Catalog::parse)
 };

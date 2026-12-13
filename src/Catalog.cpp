@@ -140,6 +140,7 @@ static OsDef parseOs(const juce::var& o) {
     const juce::var old = o["remove_old"];
     if (old.isObject() && oldFilesFolder(str(old, "folder"))) {
         d.oldFolder = str(old, "folder");
+        d.oldSince = plainTag(str(old, "since")) ? str(old, "since") : juce::String();
 
         if (auto* files = old["files"].getArray())
             for (auto& f : *files)
