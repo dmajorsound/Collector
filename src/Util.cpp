@@ -120,7 +120,6 @@ bool trustedUrl(const juce::String& u) {
         "https://dmajorsound.com/",                       // manuals
         "https://www.dmajorsound.com/",                   //
         "https://raw.githubusercontent.com/dmajorsound/", // tools.json, versions.json, icons of new tools
-        "https://huggingface.co/audiojs/restore/",        // the license of Alfred's Restore model
     };
 
     if (u.length() > 400)
@@ -157,6 +156,20 @@ juce::String shellQuote(const juce::String& s) {
 //  Settings and paths
 // ---------------------------------------------------------------------------------------------------------------------
 
+// A folder Collector may clear old files from (see Util.h): dmajorsound's folder for one tool, nothing else.
+bool oldFilesFolder(const juce::String& folder) {
+    static const char* bases[] = { "/Library/Application Support/dmajorsound/", "%PROGRAMDATA%\\dmajorsound\\" };
+
+    for (auto* base : bases)
+        if (folder.startsWith(base)) {
+            // the tool's folder name: letters, digits, dash, underscore (no dots, so no "..", and no sub folders)
+            const juce::String name = folder.substring((int)std::strlen(base));
+            return plain(name, 40, "-_");
+        }
+
+    return false;
+}
+
 // Collector's settings file (look, picked formats, extras):
 //   macOS:   ~/Library/Application Support/dmajorsound/Collector.settings
 //   Windows: %APPDATA%\dmajorsound\Collector.settings
@@ -177,6 +190,7 @@ juce::PropertiesFile& settings() {
 // Turns a path from tools.json into a real file:
 //   "~/Library/..."        -> the user's home folder (macOS)
 //   "%APPDATA%\REAPER\..." -> the user's roaming application data folder (Windows)
+//   "%PROGRAMDATA%\..."     -> the shared application data folder, C:\ProgramData (Windows)
 //   anything else          -> taken as it is
 juce::File expandPath(const juce::String& p) {
     if (p.startsWith("~/"))
@@ -185,6 +199,11 @@ juce::File expandPath(const juce::String& p) {
     if (p.startsWithIgnoreCase("%APPDATA%\\")) {
         const juce::String rest = p.substring(10).replaceCharacter('\\', juce::File::getSeparatorChar());
         return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile(rest);
+    }
+
+    if (p.startsWithIgnoreCase("%PROGRAMDATA%\\")) {
+        const juce::String rest = p.substring(14).replaceCharacter('\\', juce::File::getSeparatorChar());
+        return juce::File::getSpecialLocation(juce::File::commonApplicationDataDirectory).getChildFile(rest);
     }
 
     return juce::File(p);

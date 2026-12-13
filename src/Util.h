@@ -45,8 +45,13 @@ bool plainTag(const juce::String& t);
 //   https://github.com/dmajorsound/...                release pages and release files
 //   https://dmajorsound.com/...                       manuals
 //   https://raw.githubusercontent.com/dmajorsound/... tools.json, versions.json, icons of new tools
-//   https://huggingface.co/audiojs/restore/...        the license of Alfred's Restore model
 bool trustedUrl(const juce::String& u);
+
+// A folder Collector may clear old files from ("remove_old" in tools.json): only dmajorsound's own folders,
+//   macOS:   /Library/Application Support/dmajorsound/<name>
+//   Windows: %PROGRAMDATA%\dmajorsound\<name>
+// one level deep, plain characters only.
+bool oldFilesFolder(const juce::String& folder);
 
 // ---- the macOS install script ----------------------------------------------------------------------------------------
 

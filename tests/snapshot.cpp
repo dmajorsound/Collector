@@ -26,8 +26,8 @@ int main(int argc, char** argv) {
 
     Catalog::Snapshot s;
     Catalog::parse(juce::String::fromUTF8(QData::tools_json, QData::tools_jsonSize), s.tools, s.extras);
-    const char* tags[] = { "v1.4.0", "v0.52-beta", "v1.3.1", "v0.8.10" };
-    const juce::int64 sizes[] = { 9500000, 360000000, 7000000, 2500000 };
+    const char* tags[] = { "v1.5.5", "v0.55-beta", "v1.4.0", "v1.0.3" };
+    const juce::int64 sizes[] = { 9500000, 90000000, 7000000, 2500000 };
     for (int i = 0; i < (int)s.tools.size() && i < 4; i++) {
         Release r;
         r.state = 1;
@@ -44,10 +44,10 @@ int main(int argc, char** argv) {
     s.loading = false;
     s.listFromNetwork = true;
     std::map<juce::String, InstalledInfo> inst;
-    inst["ahh"] = { true, "1.3.5", { "vst3", "au" } };
-    inst["alfred"] = { true, "0.52.0", { "vst3" } };
+    inst["ahh"] = { true, "1.5.4", { "vst3", "au" } };
+    inst["alfred"] = { true, "0.54.0", { "vst3", "au" } };
     inst["binocular"] = { false, {}, {} };
-    inst["olaaf"] = { true, "0.8.9", {} };
+    inst["olaaf"] = { true, "1.0.3", {} };
 
     for (int dark = 0; dark < 2; dark++) {
         Look::get().setMode(dark ? Look::dark : Look::light);

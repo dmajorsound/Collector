@@ -39,7 +39,12 @@
         "bundle": "Alfred",
         "formats": { "vst3": "vst3", "au": "au", "clap": "clap" },
         "always": ["neural"],
-        "extras": { "enhance": ["restore", "sidon"] }
+        "remove_old": {
+          "folder": "/Library/Application Support/dmajorsound/Alfred",
+          "files": ["restore.fp16.onnx", "restore-LICENSE-OpenRAIL.txt", "ENHANCE-NOTICES.txt",
+                     "sidon-predictor.onnx", "sidon-vocoder.onnx", "Sidon-LICENSE-MIT.txt"],
+          "receipts": ["com.dmajorsound.alfred.restore", "com.dmajorsound.alfred.sidon"]
+        }
       },
       "win": {
         "appid": "{3F7C2D10-6A4B-4E8E-9C51-A1F0ED000027}",
@@ -47,8 +52,11 @@
         "bundle": "Alfred",
         "formats": { "vst3": "vst3", "clap": "clap" },
         "always": ["neural"],
-        "extras": { "enhance": ["restore", "sidon"] },
-        "visible_with": ["enhance"]
+        "remove_old": {
+          "folder": "%PROGRAMDATA%\\dmajorsound\\Alfred",
+          "files": ["restore.fp16.onnx", "restore-LICENSE-OpenRAIL.txt", "ENHANCE-NOTICES.txt",
+                     "sidon-predictor.onnx", "sidon-vocoder.onnx", "Sidon-LICENSE-MIT.txt"]
+        }
       }
     },
     {
@@ -95,20 +103,6 @@
     }
   ],
   "extras": [
-    {
-      "id": "enhance",
-      "tool": "alfred",
-      "title": "Alfred Enhance models (Restore, Sidon)",
-      "size": "about 340 MB",
-      "default": false,
-      "tip": "Alfred's offline Enhance models for a studio voice, worked out when you render. A large download. Restore comes under the OpenRAIL license, which you accept first.",
-      "license": {
-        "title": "License of the Enhance model Restore",
-        "intro": "This license covers the Restore model and the audio made with it, not Alfred itself. Your agreement counts only if you install the model.",
-        "text_url": "https://huggingface.co/audiojs/restore/resolve/main/LICENSE",
-        "page": "https://huggingface.co/audiojs/restore/blob/main/LICENSE"
-      }
-    },
     {
       "id": "roomservice",
       "title": "Remove old Roomservice",

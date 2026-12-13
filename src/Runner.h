@@ -19,7 +19,7 @@ struct PlanItem {
     bool uninstall = false;
     juce::StringArray on;    // the installer's choices / components to install
     juce::StringArray known; // every choice the installer has (those not in "on" are switched off)
-    bool visible = false;    // Windows: run the setup with its own pages (Alfred's license page)
+    bool visible = false;    // Windows: run the setup with its own pages (visible_with in tools.json)
 };
 
 struct Plan {

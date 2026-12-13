@@ -34,6 +34,13 @@ struct OsDef {
     std::map<juce::String, juce::StringArray> extras; // extra id -> the installer's choices it switches on
     juce::StringArray visibleWith;                    // Windows: with these extras the setup shows its own pages
 
+    // Old files a newer version of the tool no longer has (Alfred's Restore/Sidon models before 0.55). After the
+    // tool's installer ran without an error, Collector removes those of them that are still there - the installer
+    // may have removed them itself already. "remove_old" in tools.json; see oldFilesFolder() in Util.h for where.
+    juce::String oldFolder;        // the folder they lie in ("/Library/Application Support/dmajorsound/Alfred")
+    juce::StringArray oldFiles;    // their names inside it ("restore.fp16.onnx", ...)
+    juce::StringArray oldReceipts; // macOS: package ids for macOS to forget ("com.dmajorsound.alfred.restore")
+
     bool valid = false; // passed all checks (see Catalog::parse)
 };
 
@@ -51,13 +58,10 @@ struct ToolDef {
     bool isPlugin() const { return kind == "plugin"; }
 };
 
-// One extra from tools.json (Alfred's models, removing the old Roomservice, manual links).
+// One extra from tools.json (removing the old Roomservice, manual links).
 struct ExtraDef {
     juce::String id, tool, title, size, tip; // tool: the tool it belongs to (may be empty)
     bool byDefault = false;
-
-    // a license that must be accepted first (all empty when there is none)
-    juce::String licTitle, licIntro, licTextUrl, licPage;
 };
 
 // The newest release of one tool.

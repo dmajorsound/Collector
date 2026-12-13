@@ -79,7 +79,7 @@ static bool shownText(const juce::String& s, int maxLen) {
     return true;
 }
 
-// A list of ids (["neural"], ["restore", "sidon"]); entries that aren't plain ids are left out.
+// A list of ids (["neural"], ["vst3", "clap"]); entries that aren't plain ids are left out.
 static juce::StringArray idList(const juce::var& v) {
     juce::StringArray ids;
 
@@ -127,13 +127,33 @@ static OsDef parseOs(const juce::var& o) {
 
     d.always = idList(o["always"]);
 
-    // extras: extra id -> the installer's choices it switches on ("enhance" -> ["restore", "sidon"])
+    // extras: extra id -> the installer's choices it switches on ("some-extra" -> ["choice-a", "choice-b"])
     if (auto* extras = o["extras"].getDynamicObject())
         for (auto& p : extras->getProperties())
             if (plainId(p.name.toString()))
                 d.extras[p.name.toString()] = idList(p.value);
 
     d.visibleWith = idList(o["visible_with"]);
+
+    // remove_old: { "folder": ..., "files": [...], "receipts": [...] } - old files to clear away after an install.
+    // Anything that doesn't pass the checks is dropped (then nothing is removed), the tool itself stays.
+    const juce::var old = o["remove_old"];
+    if (old.isObject() && oldFilesFolder(str(old, "folder"))) {
+        d.oldFolder = str(old, "folder");
+
+        if (auto* files = old["files"].getArray())
+            for (auto& f : *files)
+                if (plain(f.toString(), 80, "._-"))
+                    d.oldFiles.addIfNotAlreadyThere(f.toString());
+
+        if (auto* receipts = old["receipts"].getArray())
+            for (auto& r : *receipts)
+                if (r.toString().startsWith("com.dmajorsound.") && plain(r.toString(), 80, ".-_"))
+                    d.oldReceipts.addIfNotAlreadyThere(r.toString());
+
+        if (d.oldFiles.isEmpty() && d.oldReceipts.isEmpty())
+            d.oldFolder.clear();
+    }
 
     d.valid = true;
     return d;
@@ -208,21 +228,11 @@ bool Catalog::parse(const juce::String& json, std::vector<ToolDef>& tools, std::
             d.tip = str(e, "tip");
             d.byDefault = (bool)e["default"];
 
-            // a license to accept first (Alfred's Restore model)
-            const juce::var license = e["license"];
-            if (license.isObject()) {
-                d.licTitle = str(license, "title");
-                d.licIntro = str(license, "intro");
-                d.licTextUrl = str(license, "text_url");
-                d.licPage = str(license, "page");
-
-                if (!trustedUrl(d.licTextUrl))
-                    d.licTextUrl.clear();
-                if (!trustedUrl(d.licPage))
-                    d.licPage.clear();
-                if (d.licTitle.isEmpty())
-                    d.licTitle = "License";
-            }
+            // An extra with a license to accept first: Collector no longer has a license dialog (it was only for
+            // Alfred's Restore model, gone since Alfred 0.55). Such an extra, e.g. from an old tools.json, is left out
+            // rather than installed without asking.
+            if (e["license"].isObject())
+                continue;
 
             if (!plainId(d.id) || !shownText(d.title, 60))
                 continue;
@@ -232,6 +242,17 @@ bool Catalog::parse(const juce::String& json, std::vector<ToolDef>& tools, std::
 
             if (extras.size() < 10)
                 extras.push_back(d);
+        }
+
+    // A tool's choices for an extra count only when the list offers that extra. An old tools.json still names
+    // Alfred's Enhance models there ("enhance" -> restore, sidon), whose extra is left out above (it has a license),
+    // and the Alfred 0.55 installer no longer has those choices: they are dropped, not sent to the installer.
+    for (auto& t : tools)
+        for (auto it = t.os.extras.begin(); it != t.os.extras.end();) {
+            bool listed = false;
+            for (auto& x : extras)
+                listed = listed || x.id == it->first;
+            it = listed ? std::next(it) : t.os.extras.erase(it);
         }
 
     return !tools.empty();
@@ -506,8 +527,8 @@ bool fetchVersionList(juce::var& list, int& status, const Cancelled& cancelled) 
             continue;
 
         list = juce::JSON::parse(body);
-        if (list.isObject() && (int)list["schema"] == 1 && list["tools"].getDynamicObject() != nullptr
-            && list["tools"].getDynamicObject()->getProperties().size() > 0)
+        if (list.isObject() && (int)list["schema"] == 1 && list["tools"].getDynamicObject() != nullptr &&
+            list["tools"].getDynamicObject()->getProperties().size() > 0)
             return true;
     }
 

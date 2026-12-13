@@ -1,7 +1,7 @@
 // =====================================================================================================================
 //  Net.h - Collector's two network calls
 //
-//  - read a small text or file: the version list, tools.json, a license text, an icon
+//  - read a small text or file: the version list, tools.json, an icon
 //  - download a file: a tool's installer, or the new Collector
 //
 //  Both only go to the places Util.h's trustedUrl allows (plus GitHub's API for our own repositories), and both can be

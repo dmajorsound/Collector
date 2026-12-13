@@ -16,8 +16,8 @@ on:
         default: ""
 
 env:
-  VERSION: "1.4"              # shown in the footer and the installers
-  FILEVER: "1.4"              # used in the file names
+  VERSION: "1.5"              # shown in the footer and the installers
+  FILEVER: "1.5"              # used in the file names
   JUCE_COMMIT: d60b7a78030661574a615b586d9325ba7a7fa7dd   # JUCE 9.0.5, the same as Ahh!
 
 jobs:
@@ -39,6 +39,15 @@ jobs:
               assert re.fullmatch(r'[A-Za-z0-9._-]{1,60}', t['repo']), t['repo']
               assert re.fullmatch(r'[A-Za-z0-9 ._!-]{1,60}', t['mac']['pkg']), t['mac']['pkg']
               assert t['win']['appid']
+              # remove_old: only dmajorsound's own folders, plain file names (Collector checks the same, see Util.cpp)
+              for os_, base in (('mac', '/Library/Application Support/dmajorsound/'), ('win', '%PROGRAMDATA%\\dmajorsound\\')):
+                  old = t[os_].get('remove_old')
+                  if old:
+                      assert old['folder'].startswith(base) and re.fullmatch(r'[A-Za-z0-9_-]{1,40}', old['folder'][len(base):]), old['folder']
+                      for f in old.get('files', []):
+                          assert re.fullmatch(r'[A-Za-z0-9._-]{1,80}', f), f
+                      for r in old.get('receipts', []):
+                          assert re.fullmatch(r'com\.dmajorsound\.[A-Za-z0-9._-]{1,64}', r), r
           for x in d['extras']:
               assert re.fullmatch(r'[a-z0-9-]{1,32}', x['id'])
           print('ok:', ', '.join(sorted(ids)))

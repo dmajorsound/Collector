@@ -6,7 +6,7 @@
 //
 //  The order in this file:
 //    sizes and small helpers - the detector thread - setup - layout - what a row says - painting - hints - mouse -
-//    menus and the license dialog - starting a run - the big update message - the timer
+//    menus - starting a run - the big update message - the timer
 // =====================================================================================================================
 
 #include "MainComponent.h"
@@ -132,9 +132,9 @@ MainComponent::MainComponent(bool off) : offline(off) {
     for (auto& x : snap.extras)
         extrasOn[x.id] = x.byDefault;
 
-    // (a saved choice wins over the default, except for licensed extras: those are asked for each time)
+    // (a saved choice wins over the default)
     for (auto& x : snap.extras)
-        if (x.licTitle.isEmpty() && settings().containsKey("extra." + x.id))
+        if (settings().containsKey("extra." + x.id))
             extrasOn[x.id] = settings().getBoolValue("extra." + x.id);
 
     // the Runner reports while it works ...
@@ -1266,14 +1266,14 @@ void MainComponent::toggleRow(int i) {
     repaint();
 }
 
-// Tick or untick an extra. An extra with a license (Alfred's Restore model) is only switched on after "I accept".
+// Tick or untick an extra.
 void MainComponent::toggleExtra(const ExtraDef& x) {
     const bool on = extrasOn.count(x.id) && extrasOn[x.id];
 
     // switching it, remembered for the next start
     const auto apply = [this, id = x.id, tool = x.tool](bool v) {
         extrasOn[id] = v;
-        // an extra of a tool (Alfred's models) comes with that tool's installer: the tool is picked too
+        // an extra of a tool comes with that tool's installer: the tool is picked too
         if (v && tool.isNotEmpty()) {
             ticked[tool] = true;
             touched.insert(tool);
@@ -1283,10 +1283,7 @@ void MainComponent::toggleExtra(const ExtraDef& x) {
         repaint();
     };
 
-    if (!on && x.licTitle.isNotEmpty())
-        showLicense(x, [apply] { apply(true); });
-    else
-        apply(!on);
+    apply(!on);
 }
 
 // The right-click menu of a row: Uninstall ..., What's new, Open manual.
@@ -1354,127 +1351,6 @@ void MainComponent::openUrl(const juce::String& u) const {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-//  The license dialog (Alfred's Restore model)
-//
-//  Shows the license text word for word, loaded from where Alfred's installers take it. "I accept" only works once the
-//  text is there - without reading it, the model isn't installed.
-// ---------------------------------------------------------------------------------------------------------------------
-
-namespace {
-class LicenseView final : public juce::Component {
-public:
-    LicenseView(const ExtraDef& x, std::function<void(bool)> done) : def(x), cb(std::move(done)) {
-        const auto& L = Look::get();
-        const auto& p = L.pal();
-
-        // the text field: read only, in the mono font, in the window's colors
-        text.setMultiLine(true);
-        text.setReadOnly(true);
-        text.setScrollbarsShown(true);
-        text.setCaretVisible(false);
-        text.setFont(L.mono(12.0f));
-        text.setColour(juce::TextEditor::backgroundColourId, p.bg);
-        text.setColour(juce::TextEditor::textColourId, p.ink);
-        text.setColour(juce::TextEditor::outlineColourId, p.line);
-        text.setColour(juce::TextEditor::focusedOutlineColourId, p.line);
-        text.setText(juce::String(juce::CharPointer_UTF8("Loading the license \xe2\x80\xa6")));
-        addAndMakeVisible(text);
-
-        // the buttons: I accept (blue, off until the text is there), Cancel, Read online
-        for (auto* b : { &accept, &cancel, &online }) {
-            b->setColour(juce::TextButton::buttonColourId, p.bg);
-            b->setColour(juce::TextButton::textColourOffId, p.ink);
-            addAndMakeVisible(b);
-        }
-        accept.setColour(juce::TextButton::buttonColourId, p.accent);
-        accept.setColour(juce::TextButton::textColourOffId, juce::Colours::white);
-        accept.setEnabled(false);
-        accept.onClick = [this] {
-            finish(true);
-        };
-        cancel.onClick = [this] {
-            finish(false);
-        };
-        online.onClick = [this] {
-            if (trustedUrl(def.licPage))
-                juce::URL(def.licPage).launchInDefaultBrowser();
-        };
-        online.setVisible(def.licPage.isNotEmpty());
-
-        setSize(560, 520);
-
-        // the license text, word for word, from where Alfred's installers take it
-        juce::Thread::launch([w = juce::Component::SafePointer<LicenseView>(this), url = def.licTextUrl] {
-            juce::String body;
-            int st = 0;
-            const bool ok = url.isNotEmpty() && httpGet(url, body, st, 8000, {}, 500000);
-            juce::MessageManager::callAsync([w, ok, body] {
-                if (w == nullptr)
-                    return;
-                if (ok) {
-                    w->text.setText(body);
-                    w->accept.setEnabled(true);
-                } else
-                    w->text.setText("The license can't be loaded right now (no connection?). Without reading it, "
-                                    "Collector can't install the model. "
-                                    "Try again later, or read it online.");
-            });
-        });
-    }
-    // the title and the short introduction above the text
-    void paint(juce::Graphics& g) override {
-        const auto& L = Look::get();
-        const auto& p = L.pal();
-        g.fillAll(p.bg);
-
-        g.setColour(p.ink);
-        g.setFont(L.sans(16.0f, 700));
-        g.drawText(def.licTitle, 20, 16, getWidth() - 40, 22, juce::Justification::centredLeft, true);
-        g.setColour(p.sub);
-        g.setFont(L.sans(12.5f));
-        g.drawFittedText(def.licIntro, 20, 42, getWidth() - 40, 36, juce::Justification::topLeft, 3);
-    }
-    void resized() override {
-        text.setBounds(20, 82, getWidth() - 40, getHeight() - 82 - 64);
-        accept.setBounds(getWidth() - 20 - 130, getHeight() - 48, 130, 32);
-        cancel.setBounds(accept.getX() - 10 - 100, getHeight() - 48, 100, 32);
-        online.setBounds(20, getHeight() - 48, 120, 32);
-    }
-
-private:
-    // closes the dialog and says how it ended
-    void finish(bool ok) {
-        auto f = cb;
-        if (auto* dw = findParentComponentOfClass<juce::DialogWindow>())
-            dw->exitModalState(0);
-        if (f)
-            f(ok);
-    }
-
-    ExtraDef def;
-    std::function<void(bool)> cb;
-    juce::TextEditor text;
-    juce::TextButton accept{ "I accept" }, cancel{ "Cancel" }, online{ "Read online" };
-};
-} // namespace
-
-// Opens the license dialog; "accepted" is called after "I accept".
-void MainComponent::showLicense(const ExtraDef& x, std::function<void()> accepted) {
-    juce::DialogWindow::LaunchOptions o;
-    o.content.setOwned(new LicenseView(x, [accepted](bool ok) {
-        if (ok && accepted)
-            accepted();
-    }));
-    o.dialogTitle = x.licTitle;
-    o.dialogBackgroundColour = Look::get().pal().bg;
-    o.escapeKeyTriggersCloseButton = true;
-    o.useNativeTitleBar = true;
-    o.resizable = false;
-    o.componentToCentreAround = this;
-    o.launchAsync();
-}
-
-// ---------------------------------------------------------------------------------------------------------------------
 //  Starting a run
 // ---------------------------------------------------------------------------------------------------------------------
 
@@ -1508,7 +1384,7 @@ Plan MainComponent::makePlan(const ToolDef* uninstallOnly) const {
             it.on.addIfNotAlreadyThere(c);
         }
 
-        // the extras of this tool; some make the Windows setup show its own pages (Alfred's license page)
+        // the extras of this tool; some can make the Windows setup show its own pages (visible_with)
         for (auto& [xid, cs] : t.os.extras) {
             const bool on = extrasOn.count(xid) && extrasOn.at(xid);
             for (auto& c : cs) {

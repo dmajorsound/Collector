@@ -311,6 +311,33 @@ static bool writeChoices(const PlanItem& item, const juce::File& f) {
     return f.replaceWithText(xml, false, false, "\n"); // (JUCE writes \r\n by default)
 }
 
+// The lines that clear away a tool's old files ("remove_old" in tools.json) after its installer ran without an error.
+// Each file is looked at on its own and removed only when it is still there: the tool's installer may have done it.
+// A package receipt is forgotten only when macOS still knows it. Every step writes a line to the log.
+static juce::String macRemoveOld(const PlanItem& item) {
+    const OsDef& os = item.tool.os;
+    if (item.uninstall || os.oldFolder.isEmpty())
+        return {};
+
+    juce::String sh;
+    sh << "    # old files this version no longer has: removed only if the installer left them\n"
+       << "    D=" << shellQuote(os.oldFolder) << "\n";
+
+    for (auto& f : os.oldFiles) {
+        const juce::String q = shellQuote(f);
+        sh << "    if [ -e \"$D\"/" << q << " ]; then /bin/rm -f \"$D\"/" << q << " && echo \"removed old file \"" << q
+           << " >> \"$L\"; else echo \"old file already gone: \"" << q << " >> \"$L\"; fi\n";
+    }
+
+    for (auto& r : os.oldReceipts) {
+        const juce::String q = shellQuote(r);
+        sh << "    if /usr/sbin/pkgutil --pkg-info " << q << " >/dev/null 2>&1; then /usr/sbin/pkgutil --forget " << q
+           << " >> \"$L\" 2>&1; fi\n";
+    }
+
+    return sh;
+}
+
 juce::String macInstallScript(const std::vector<PlanItem*>& items, const juce::Array<juce::File>& removeFiles,
                               const juce::File& dir, const juce::File& status, const juce::File& log) {
     // The script is written out step by step, one block per tool: mount its disk image, run the package, unmount,
@@ -349,7 +376,7 @@ juce::String macInstallScript(const std::vector<PlanItem*>& items, const juce::A
            << "  if [ ! -e \"$M\"/" << pkg << " ]; then\n"
            << "    echo \"fail " << id << " missing\" >> \"$S\"\n"
            << "  elif /usr/sbin/installer -pkg \"$M\"/" << pkg << " -target /" << choices << " >> \"$L\" 2>&1; then\n"
-           << "    echo \"ok " << id << "\" >> \"$S\"\n"
+           << macRemoveOld(*item) << "    echo \"ok " << id << "\" >> \"$S\"\n"
            << "  else\n"
            << "    echo \"fail " << id << " installer\" >> \"$S\"\n"
            << "  fi\n"
@@ -551,6 +578,15 @@ bool Runner::installAll(const std::vector<PlanItem*>& items, const juce::File& d
             job->setProperty("uninstall", u);
         } else {
             job->setProperty("exe", dir.getChildFile(item->tool.id + ".exe").getFullPathName());
+
+            // old files to clear away after the setup ("remove_old" in tools.json)
+            if (item->tool.os.oldFolder.isNotEmpty()) {
+                job->setProperty("old_folder", item->tool.os.oldFolder);
+                juce::Array<juce::var> names;
+                for (auto& f : item->tool.os.oldFiles)
+                    names.add(f);
+                job->setProperty("old_files", names);
+            }
         }
 
         juce::Array<juce::var> args;
@@ -682,6 +718,23 @@ int Runner::runElevatedJobs(const juce::File& jobFile) {
                     continue;
                 }
                 rc = runAndWait(exe.getFullPathName(), args);
+
+                // after a good setup: the old files it no longer has, only those still there (the setup may have
+                // removed them itself). Checked again here: only dmajorsound's folders, plain file names.
+                const juce::String oldFolder = job["old_folder"].toString();
+                if (rc == 0 && oldFilesFolder(oldFolder))
+                    if (auto* names = job["old_files"].getArray())
+                        for (auto& n : *names) {
+                            const juce::String name = n.toString();
+                            if (!plain(name, 80, "._-"))
+                                continue;
+                            const juce::File f = expandPath(oldFolder).getChildFile(name);
+                            if (f.existsAsFile())
+                                logLine(id + ": old file " + name +
+                                        (f.deleteFile() ? " removed" : " can't be removed"));
+                            else
+                                logLine(id + ": old file " + name + " already gone");
+                        }
             } else if (job.hasProperty("uninstall")) {
                 // a tool's own uninstaller (Inno Setup names it "unins000.exe")
                 const juce::File u(job["uninstall"].toString());

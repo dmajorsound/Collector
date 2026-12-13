@@ -7,7 +7,7 @@
 //    update note   the big friendly message when a newer Collector is out (SelfUpdate)
 //    Tools         one row per tool: newest version, what is installed here, status, checkbox
 //    formats       VST3 / AU / CLAP - one choice for all plug-ins
-//    Extras        Alfred's Enhance models, removing the old Roomservice, manual links
+//    Extras        removing the old Roomservice, manual links
 //    action bar    a hint on the left (what the mouse points at), the Install button on the right
 //    footer        version, "developed with AI assistance", Collector's own update note, dmajorsound.com
 //
@@ -116,9 +116,8 @@ private:
     void startUninstall(const ToolDef& t);
     void toggleRow(int i);
     void toggleExtra(const ExtraDef& x);
-    void showRowMenu(int i);                                             // right-click on a row
-    void showLicense(const ExtraDef& x, std::function<void()> accepted); // license to accept first
-    void openUrl(const juce::String& u) const;                           // only our own addresses
+    void showRowMenu(int i);                   // right-click on a row
+    void openUrl(const juce::String& u) const; // only our own addresses
 
     // ---- drawing ----
     void paintRow(juce::Graphics& g, int i, juce::Rectangle<int> r);

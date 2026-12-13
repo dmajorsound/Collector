@@ -1,7 +1,7 @@
 // =====================================================================================================================
 //  Net.cpp - Collector's two network calls (see Net.h)
 //
-//  1. httpGet / httpGetData: read a small text or file (the version list, tools.json, a license, an icon)
+//  1. httpGet / httpGetData: read a small text or file (the version list, tools.json, an icon)
 //  2. download:              download an installer into a file, with progress, safely
 //
 //  The download is the same one Ahh! and OLAAF use for their own updates (UpdateCheck.cpp), made into a plain
