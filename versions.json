@@ -25,25 +25,25 @@
   "assembler": {
    "files": [
     {
-     "size": 8655603,
-     "url": "https://github.com/dmajorsound/Assembler/releases/download/v0.1.12-beta/Assembler_0.1.12_mac.dmg"
+     "size": 8673093,
+     "url": "https://github.com/dmajorsound/Assembler/releases/download/v0.1.16-beta/Assembler_0.1.16_mac.dmg"
     },
     {
-     "size": 5195422,
-     "url": "https://github.com/dmajorsound/Assembler/releases/download/v0.1.12-beta/Assembler_0.1.12_win64.exe"
+     "size": 5201179,
+     "url": "https://github.com/dmajorsound/Assembler/releases/download/v0.1.16-beta/Assembler_0.1.16_win64.exe"
     }
    ],
-   "page": "https://github.com/dmajorsound/Assembler/releases/tag/v0.1.12-beta",
-   "tag": "v0.1.12-beta"
+   "page": "https://github.com/dmajorsound/Assembler/releases/tag/v0.1.16-beta",
+   "tag": "v0.1.16-beta"
   },
   "separator": {
    "files": [
     {
-     "size": 43232,
+     "size": 43234,
      "url": "https://github.com/dmajorsound/Separator/releases/download/v1.5/Separator-1.5-mac-uninstall.pkg"
     },
     {
-     "size": 250577894,
+     "size": 250464866,
      "url": "https://github.com/dmajorsound/Separator/releases/download/v1.5/Separator-1.5-mac.dmg"
     }
    ],
@@ -54,18 +54,18 @@
  "collector": {
   "files": [
    {
-    "size": 8044680,
-    "url": "https://github.com/dmajorsound/Collector/releases/download/v1.5/Collector_1.5_mac.dmg"
+    "size": 8072594,
+    "url": "https://github.com/dmajorsound/Collector/releases/download/v1.6/Collector_1.6_mac.dmg"
    },
    {
-    "size": 4903000,
-    "url": "https://github.com/dmajorsound/Collector/releases/download/v1.5/Collector_1.5_win64.exe"
+    "size": 4910524,
+    "url": "https://github.com/dmajorsound/Collector/releases/download/v1.6/Collector_1.6_win64.exe"
    }
   ],
-  "page": "https://github.com/dmajorsound/Collector/releases/tag/v1.5",
-  "tag": "v1.5"
+  "page": "https://github.com/dmajorsound/Collector/releases/tag/v1.6",
+  "tag": "v1.6"
  },
- "generated": 1797222006,
+ "generated": 1797239640,
  "schema": 1,
  "tools": {
   "ahh": {
@@ -137,24 +137,24 @@
   "olaaf": {
    "files": [
     {
-     "size": 43242,
-     "url": "https://github.com/dmajorsound/OLAAF/releases/download/v1.0.3/OLAAF-1.0.3-mac-uninstall.pkg"
+     "size": 43240,
+     "url": "https://github.com/dmajorsound/OLAAF/releases/download/v1.0.5/OLAAF-1.0.5-mac-uninstall.pkg"
     },
     {
-     "size": 1838890,
-     "url": "https://github.com/dmajorsound/OLAAF/releases/download/v1.0.3/OLAAF-1.0.3-mac.dmg"
+     "size": 1896963,
+     "url": "https://github.com/dmajorsound/OLAAF/releases/download/v1.0.5/OLAAF-1.0.5-mac.dmg"
     },
     {
      "size": 2104305,
-     "url": "https://github.com/dmajorsound/OLAAF/releases/download/v1.0.3/OLAAF-1.0.3-win64-uninstall.exe"
+     "url": "https://github.com/dmajorsound/OLAAF/releases/download/v1.0.5/OLAAF-1.0.5-win64-uninstall.exe"
     },
     {
-     "size": 2639224,
-     "url": "https://github.com/dmajorsound/OLAAF/releases/download/v1.0.3/OLAAF-1.0.3-win64.exe"
+     "size": 2657039,
+     "url": "https://github.com/dmajorsound/OLAAF/releases/download/v1.0.5/OLAAF-1.0.5-win64.exe"
     }
    ],
-   "page": "https://github.com/dmajorsound/OLAAF/releases/tag/v1.0.3",
-   "tag": "v1.0.3"
+   "page": "https://github.com/dmajorsound/OLAAF/releases/tag/v1.0.5",
+   "tag": "v1.0.5"
   }
  }
 }

@@ -4,12 +4,12 @@
    {
     "browser_download_url": "https://github.com/dmajorsound/Separator/releases/download/v1.5/Separator-1.5-mac-uninstall.pkg",
     "name": "Separator-1.5-mac-uninstall.pkg",
-    "size": 43232
+    "size": 43234
    },
    {
     "browser_download_url": "https://github.com/dmajorsound/Separator/releases/download/v1.5/Separator-1.5-mac.dmg",
     "name": "Separator-1.5-mac.dmg",
-    "size": 250577894
+    "size": 250464866
    }
   ],
   "html_url": "https://github.com/dmajorsound/Separator/releases/tag/v1.5",
