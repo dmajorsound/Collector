@@ -25,16 +25,16 @@
   "assembler": {
    "files": [
     {
-     "size": 8671938,
-     "url": "https://github.com/dmajorsound/Assembler/releases/download/v0.1.17-beta/Assembler_0.1.17_mac.dmg"
+     "size": 8678199,
+     "url": "https://github.com/dmajorsound/Assembler/releases/download/v0.1.18-beta/Assembler_0.1.18_mac.dmg"
     },
     {
-     "size": 5200098,
-     "url": "https://github.com/dmajorsound/Assembler/releases/download/v0.1.17-beta/Assembler_0.1.17_win64.exe"
+     "size": 5203377,
+     "url": "https://github.com/dmajorsound/Assembler/releases/download/v0.1.18-beta/Assembler_0.1.18_win64.exe"
     }
    ],
-   "page": "https://github.com/dmajorsound/Assembler/releases/tag/v0.1.17-beta",
-   "tag": "v0.1.17-beta"
+   "page": "https://github.com/dmajorsound/Assembler/releases/tag/v0.1.18-beta",
+   "tag": "v0.1.18-beta"
   },
   "separator": {
    "files": [
@@ -65,7 +65,7 @@
   "page": "https://github.com/dmajorsound/Collector/releases/tag/v1.7",
   "tag": "v1.7"
  },
- "generated": 1797247915,
+ "generated": 1797262296,
  "schema": 1,
  "tools": {
   "ahh": {
