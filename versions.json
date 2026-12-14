@@ -25,16 +25,16 @@
   "assembler": {
    "files": [
     {
-     "size": 8673093,
-     "url": "https://github.com/dmajorsound/Assembler/releases/download/v0.1.16-beta/Assembler_0.1.16_mac.dmg"
+     "size": 8671938,
+     "url": "https://github.com/dmajorsound/Assembler/releases/download/v0.1.17-beta/Assembler_0.1.17_mac.dmg"
     },
     {
-     "size": 5201179,
-     "url": "https://github.com/dmajorsound/Assembler/releases/download/v0.1.16-beta/Assembler_0.1.16_win64.exe"
+     "size": 5200098,
+     "url": "https://github.com/dmajorsound/Assembler/releases/download/v0.1.17-beta/Assembler_0.1.17_win64.exe"
     }
    ],
-   "page": "https://github.com/dmajorsound/Assembler/releases/tag/v0.1.16-beta",
-   "tag": "v0.1.16-beta"
+   "page": "https://github.com/dmajorsound/Assembler/releases/tag/v0.1.17-beta",
+   "tag": "v0.1.17-beta"
   },
   "separator": {
    "files": [
@@ -65,30 +65,30 @@
   "page": "https://github.com/dmajorsound/Collector/releases/tag/v1.7",
   "tag": "v1.7"
  },
- "generated": 1797241796,
+ "generated": 1797247915,
  "schema": 1,
  "tools": {
   "ahh": {
    "files": [
     {
-     "size": 26335355,
-     "url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.6/Ahh_1.5.6_installer_mac.dmg"
+     "size": 26440956,
+     "url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.7/Ahh_1.5.7_installer_mac.dmg"
     },
     {
-     "size": 8712310,
-     "url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.6/Ahh_1.5.6_installer_win64.exe"
+     "size": 8739596,
+     "url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.7/Ahh_1.5.7_installer_win64.exe"
     },
     {
-     "size": 43528,
-     "url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.6/Ahh_1.5.6_uninstaller_mac.pkg"
+     "size": 43529,
+     "url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.7/Ahh_1.5.7_uninstaller_mac.pkg"
     },
     {
      "size": 2097521,
-     "url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.6/Ahh_1.5.6_uninstaller_win64.exe"
+     "url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.7/Ahh_1.5.7_uninstaller_win64.exe"
     }
    ],
-   "page": "https://github.com/dmajorsound/Ahhh/releases/tag/v1.5.6",
-   "tag": "v1.5.6"
+   "page": "https://github.com/dmajorsound/Ahhh/releases/tag/v1.5.7",
+   "tag": "v1.5.7"
   },
   "alfred": {
    "files": [

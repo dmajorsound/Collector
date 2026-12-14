@@ -2,27 +2,27 @@
  {
   "assets": [
    {
-    "browser_download_url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.6/Ahh_1.5.6_installer_mac.dmg",
-    "name": "Ahh_1.5.6_installer_mac.dmg",
-    "size": 26335355
+    "browser_download_url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.7/Ahh_1.5.7_installer_mac.dmg",
+    "name": "Ahh_1.5.7_installer_mac.dmg",
+    "size": 26440956
    },
    {
-    "browser_download_url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.6/Ahh_1.5.6_installer_win64.exe",
-    "name": "Ahh_1.5.6_installer_win64.exe",
-    "size": 8712310
+    "browser_download_url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.7/Ahh_1.5.7_installer_win64.exe",
+    "name": "Ahh_1.5.7_installer_win64.exe",
+    "size": 8739596
    },
    {
-    "browser_download_url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.6/Ahh_1.5.6_uninstaller_mac.pkg",
-    "name": "Ahh_1.5.6_uninstaller_mac.pkg",
-    "size": 43528
+    "browser_download_url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.7/Ahh_1.5.7_uninstaller_mac.pkg",
+    "name": "Ahh_1.5.7_uninstaller_mac.pkg",
+    "size": 43529
    },
    {
-    "browser_download_url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.6/Ahh_1.5.6_uninstaller_win64.exe",
-    "name": "Ahh_1.5.6_uninstaller_win64.exe",
+    "browser_download_url": "https://github.com/dmajorsound/Ahhh/releases/download/v1.5.7/Ahh_1.5.7_uninstaller_win64.exe",
+    "name": "Ahh_1.5.7_uninstaller_win64.exe",
     "size": 2097521
    }
   ],
-  "html_url": "https://github.com/dmajorsound/Ahhh/releases/tag/v1.5.6",
-  "tag_name": "v1.5.6"
+  "html_url": "https://github.com/dmajorsound/Ahhh/releases/tag/v1.5.7",
+  "tag_name": "v1.5.7"
  }
 ]
