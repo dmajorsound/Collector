@@ -39,16 +39,16 @@
   "separator": {
    "files": [
     {
-     "size": 43231,
-     "url": "https://github.com/dmajorsound/Separator/releases/download/v1.4/Separator-1.4-mac-uninstall.pkg"
+     "size": 43232,
+     "url": "https://github.com/dmajorsound/Separator/releases/download/v1.5/Separator-1.5-mac-uninstall.pkg"
     },
     {
-     "size": 247222541,
-     "url": "https://github.com/dmajorsound/Separator/releases/download/v1.4/Separator-1.4-mac.dmg"
+     "size": 250577894,
+     "url": "https://github.com/dmajorsound/Separator/releases/download/v1.5/Separator-1.5-mac.dmg"
     }
    ],
-   "page": "https://github.com/dmajorsound/Separator/releases/tag/v1.4",
-   "tag": "v1.4"
+   "page": "https://github.com/dmajorsound/Separator/releases/tag/v1.5",
+   "tag": "v1.5"
   }
  },
  "collector": {
@@ -65,7 +65,7 @@
   "page": "https://github.com/dmajorsound/Collector/releases/tag/v1.5",
   "tag": "v1.5"
  },
- "generated": 1797203869,
+ "generated": 1797222006,
  "schema": 1,
  "tools": {
   "ahh": {
