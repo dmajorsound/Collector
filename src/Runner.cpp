@@ -15,6 +15,7 @@
 // =====================================================================================================================
 
 #include "Runner.h"
+#include "ErrorLog.h"
 #include "Net.h"
 #include "Util.h"
 
@@ -42,15 +43,10 @@ juce::File workFolder() {
 #endif
 }
 
-// Collector's log - what the installers said, for when something goes wrong.
+// Collector's log - what the installers said, for when something goes wrong (the same file the problem log's report
+// ends with, see ErrorLog).
 static juce::File logFile() {
-#if JUCE_MAC
-    return juce::File::getSpecialLocation(juce::File::userHomeDirectory)
-        .getChildFile("Library/Logs/dmajorsound/Collector.log");
-#else
-    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
-        .getChildFile("dmajorsound/Collector/Collector.log");
-#endif
+    return ErrorLog::installerLogFile();
 }
 
 // One line in the log, with date and time.

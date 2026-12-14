@@ -7,6 +7,7 @@
 
 #include "MainComponent.h"
 #include "Look.h"
+#include "ErrorLog.h"
 
 namespace q {
 
@@ -61,12 +62,18 @@ public:
             return;
         }
 
-        // the normal start
+        // the normal start: the problem log looks whether the last run ended badly (and catches crashes from now on)
+        ErrorLog::get().appStarted();
+        normalStart = true;
         window = std::make_unique<MainWindow>();
     }
 
     void shutdown() override {
         window.reset();
+
+        // a normal quit: the next start doesn't report "closed unexpectedly"
+        if (normalStart)
+            ErrorLog::get().appEnded();
         setApplicationReturnValue(exitCode);
     }
 
@@ -99,7 +106,8 @@ public:
 
 private:
     std::unique_ptr<MainWindow> window;
-    int exitCode = 0; // (the elevated helper's result)
+    int exitCode = 0;         // (the elevated helper's result)
+    bool normalStart = false; // the app with its window (not the Windows helper)
 };
 
 } // namespace q

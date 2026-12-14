@@ -5,7 +5,7 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "10.15" CACHE STRING "")
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
 # Windows: the C++ runtime built into Collector.exe, so it runs on a PC without the Visual C++ Redistributable
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
-project(Collector VERSION 1.5.0 LANGUAGES C CXX)
+project(Collector VERSION 1.6.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -15,7 +15,7 @@ set(JUCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../juce" CACHE PATH "JUCE source folde
 add_subdirectory(${JUCE_DIR} juce EXCLUDE_FROM_ALL)
 
 # Collector's version, shown in the footer and compared with the newest Collector release on GitHub
-set(Q_VERSION_SHOWN "1.5" CACHE STRING "version as shown in the footer")
+set(Q_VERSION_SHOWN "1.6" CACHE STRING "version as shown in the footer")
 
 juce_add_gui_app(Collector
   PRODUCT_NAME "Collector"
@@ -38,7 +38,7 @@ juce_add_binary_data(QData NAMESPACE QData HEADER_NAME QData.h
     tools.json)
 
 set(Q_SOURCES src/Main.cpp src/MainComponent.cpp src/Look.cpp src/Catalog.cpp src/Net.cpp src/Installed.cpp
-              src/Runner.cpp src/SelfUpdate.cpp src/Util.cpp)
+              src/Runner.cpp src/SelfUpdate.cpp src/Util.cpp src/ErrorLog.cpp src/LogView.cpp)
 target_sources(Collector PRIVATE ${Q_SOURCES})
 target_include_directories(Collector PRIVATE src)
 target_compile_definitions(Collector PRIVATE
@@ -67,7 +67,7 @@ target_link_libraries(q_download_test PRIVATE juce::juce_core juce::juce_data_st
 if(UNIX AND NOT APPLE)
   juce_add_console_app(q_snapshot PRODUCT_NAME "q_snapshot")
   target_sources(q_snapshot PRIVATE tests/snapshot.cpp src/MainComponent.cpp src/Look.cpp src/Catalog.cpp src/Net.cpp
-                 src/Installed.cpp src/Runner.cpp src/SelfUpdate.cpp src/Util.cpp)
+                 src/Installed.cpp src/Runner.cpp src/SelfUpdate.cpp src/Util.cpp src/ErrorLog.cpp src/LogView.cpp)
   target_include_directories(q_snapshot PRIVATE src)
   target_compile_definitions(q_snapshot PRIVATE
     Q_VERSION_SHOWN="${Q_VERSION_SHOWN}" Q_VERSION_FULL="${PROJECT_VERSION}" JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0
@@ -76,7 +76,7 @@ if(UNIX AND NOT APPLE)
 
   # checks the macOS install script (syntax and a dry run with stand-ins), see tests/script_test.cpp
   juce_add_console_app(q_script_test PRODUCT_NAME "q_script_test")
-  target_sources(q_script_test PRIVATE tests/script_test.cpp src/Runner.cpp src/Catalog.cpp src/Net.cpp src/Installed.cpp src/Util.cpp)
+  target_sources(q_script_test PRIVATE tests/script_test.cpp src/Runner.cpp src/Catalog.cpp src/Net.cpp src/Installed.cpp src/Util.cpp src/ErrorLog.cpp)
   target_include_directories(q_script_test PRIVATE src)
   target_compile_definitions(q_script_test PRIVATE Q_VERSION_FULL="0.0.0" JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0
     JUCE_USE_XRANDR=0 JUCE_USE_XINERAMA=0 JUCE_USE_XCURSOR=0 JUCE_USE_XINPUT=0)

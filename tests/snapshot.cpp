@@ -7,6 +7,8 @@
 
 #include "MainComponent.h"
 #include "Look.h"
+#include "ErrorLog.h"
+#include "LogView.h"
 #include "QData.h"
 
 using namespace q;
@@ -102,6 +104,46 @@ int main(int argc, char** argv) {
         c.setTestState(s3, inst, 0, {}, {});
         shot(c, dir.getChildFile("offline_light.png"), 2.0f);
     }
+    // the problem log: the red "Log" note in the footer after a failed install, the quiet gray one, and the log window
+    {
+        const auto now = juce::Time::getCurrentTime();
+        std::vector<ErrorLog::Entry> e = {
+            { now - juce::RelativeTime::hours(26), ErrorLog::note,
+              "GitHub can't be reached right now. Check your internet connection, then try again." },
+            { now - juce::RelativeTime::minutes(3), ErrorLog::serious, "OLAAF 1.0.3: download failed: no connection" },
+            { now - juce::RelativeTime::minutes(1), ErrorLog::serious,
+              "Collector closed unexpectedly last time (it crashed or was forced to quit)." },
+        };
+        for (int dark = 0; dark < 2; dark++) {
+            Look::get().setMode(dark ? Look::dark : Look::light);
+            const juce::String sfx = dark ? "dark" : "light";
+
+            ErrorLog::get().setTestEntries(e, true);
+            {
+                MainComponent c(true);
+                c.setTestState(s, inst, 0, {}, {});
+                shot(c, dir.getChildFile("log_alert_" + sfx + ".png"), 2.0f);
+            }
+            ErrorLog::get().setTestEntries(e, false);
+            {
+                MainComponent c(true);
+                c.setTestState(s, inst, 0, {}, {});
+                shot(c, dir.getChildFile("log_quiet_" + sfx + ".png"), 2.0f);
+            }
+            {
+                LogView v;
+                v.setStatus("Your email program opens. Please attach \"Collector log 2026-12-14 08-30.txt\" from your "
+                            "Desktop.");
+                auto img = v.createComponentSnapshot(v.getLocalBounds(), true, 2.0f);
+                const auto f = dir.getChildFile("logwindow_" + sfx + ".png");
+                f.deleteFile();
+                juce::FileOutputStream out(f);
+                juce::PNGImageFormat().writeImageToStream(img, out);
+            }
+        }
+        ErrorLog::get().setTestEntries({}, false);
+    }
+
     Look::get().setMode(Look::system);
     std::printf("snapshots in %s\n", dir.getFullPathName().toRawUTF8());
     return 0;

@@ -9,7 +9,8 @@
 //    formats       VST3 / AU / CLAP - one choice for all plug-ins
 //    Extras        removing the old Roomservice, manual links
 //    action bar    a hint on the left (what the mouse points at), the Install button on the right
-//    footer        version, "developed with AI assistance", Collector's own update note, dmajorsound.com
+//    footer        the "Log" note (after problems), version, "developed with AI assistance", Collector's own update
+//                  note, dmajorsound.com
 //
 //  Everything is drawn by hand (no stock widgets), so it looks the same on macOS and Windows. Clicks are found through
 //  a list of "hits": layout() writes down where every clickable thing is, the mouse functions look it up.
@@ -65,6 +66,7 @@ private:
         extra,        // an extra's checkbox line
         button,       // Install / Cancel / Done
         updateNote,   // Collector's own update note in the footer
+        logNote,      // "Log" at the left of the footer (opens the log window)
         site,         // dmajorsound.com in the footer
         bannerUpdate, // "Update now" in the big update message
         bannerLater,  // "Later"
@@ -123,7 +125,8 @@ private:
     void paintRow(juce::Graphics& g, int i, juce::Rectangle<int> r);
     void paintCheckbox(juce::Graphics& g, juce::Rectangle<float> r, bool on, bool enabled);
     void paintFooter(juce::Graphics& g, juce::Rectangle<int> r);
-    bool showBanner() const; // is the big update message shown?
+    bool logBlinking() const; // is the log dot blinking right now (only shortly after a serious problem)?
+    bool showBanner() const;  // is the big update message shown?
     void paintBanner(juce::Graphics& g, juce::Rectangle<int> r);
 
     // ---- the state ----
@@ -145,6 +148,8 @@ private:
     juce::String doneLine;                        // what the run came to
     bool testMode = false;
     bool bannerDismissed = false; // "Later" on the big update message (until Collector starts again)
+    bool selfFailLogged = false;  // Collector's own failed update is in the log already
+    juce::String lastProblem;     // the last "GitHub doesn't answer" note in the log (to write each one once)
 
     // ---- the mouse ----
     std::vector<Hit> hits;
@@ -152,6 +157,7 @@ private:
     Kind hoverKind = none;
     bool blinkOn = true; // the update note's dot
     int blinkTicks = 0;
+    bool logWasBlinking = false; // (to draw the log dot still once its blinking ends)
 
     // ---- the workers ----
     std::unique_ptr<Catalog> catalog; // asks GitHub

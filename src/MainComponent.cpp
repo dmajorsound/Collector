@@ -13,6 +13,8 @@
 #include "Look.h"
 #include "Util.h"
 #include "Net.h"
+#include "ErrorLog.h"
+#include "LogView.h"
 
 namespace q {
 
@@ -119,6 +121,14 @@ MainComponent::MainComponent(bool off) : offline(off) {
         snap = catalog->snapshot();
         self = std::make_unique<SelfUpdate>();
         self->onChange = [this] {
+            // a failed own update goes into the log once (until it is tried again)
+            if (self->state() == SelfUpdate::failed && !selfFailLogged) {
+                ErrorLog::get().add(ErrorLog::serious, "Collector's update to " + shownVersion(self->tag()) +
+                                                           " didn't work: " + self->error());
+                selfFailLogged = true;
+            } else if (self->state() != SelfUpdate::failed) {
+                selfFailLogged = false;
+            }
             relayout();
         };
         self->onQuitForUpdate = [this] {
@@ -159,13 +169,20 @@ MainComponent::MainComponent(bool off) : offline(off) {
             else if (s.phase == ItemStatus::failed)
                 bad++;
         }
+
+        // every step that didn't work goes into the log as a serious problem: "Ahh! 1.5.5: download failed: ..."
+        for (auto& [id, s] : runStatus) {
+            if (s.phase != ItemStatus::failed)
+                continue;
+            juce::String name = id;
+            for (auto& t : snap.tools)
+                if (t.id == id)
+                    name = t.name + " " + verText(snap.releases[t.id].tag);
+            ErrorLog::get().add(ErrorLog::serious, name + ": " + (s.note.isNotEmpty() ? s.note : "didn't work"));
+        }
         doneLine = bad == 0 ? (ok > 0 ? "All done. Rescan your plug-ins in your DAW." : "Nothing was changed.")
-                            : juce::String(bad) + (bad == 1 ? " step didn't work. " : " steps didn't work. ")
-#if JUCE_MAC
-                                  + "Details: Library/Logs/dmajorsound/Collector.log";
-#else
-                                  + "Details: %APPDATA%\\dmajorsound\\Collector\\Collector.log";
-#endif
+                            : juce::String(bad) + (bad == 1 ? " step didn't work." : " steps didn't work.") +
+                                  " Details: click Log at the bottom left.";
 
         detect();
 
@@ -179,6 +196,11 @@ MainComponent::MainComponent(bool off) : offline(off) {
         relayout();
     };
 
+    // the log's dot in the footer follows the log
+    ErrorLog::get().onChange = [this] {
+        repaint();
+    };
+
     // dark mode follows the system (unless the user picked a look); the timer moves blinking and progress
     juce::Desktop::getInstance().addDarkModeSettingListener(this);
     relayout();
@@ -186,6 +208,7 @@ MainComponent::MainComponent(bool off) : offline(off) {
 }
 
 MainComponent::~MainComponent() {
+    ErrorLog::get().onChange = nullptr;
     juce::Desktop::getInstance().removeDarkModeSettingListener(this);
     stopTimer();
     detector.reset();
@@ -208,7 +231,7 @@ void MainComponent::setTestState(const Catalog::Snapshot& s, const std::map<juce
     runStatus = run;
     runLine = line;
     if (mode == finished)
-        doneLine = "1 step didn't work. Details: Library/Logs/dmajorsound/Collector.log";
+        doneLine = "1 step didn't work. Details: click Log at the bottom left.";
     runOrder.clear();
     for (auto& t : snap.tools)
         if (run.count(t.id))
@@ -220,6 +243,11 @@ void MainComponent::setTestState(const Catalog::Snapshot& s, const std::map<juce
 // New tool list or versions from GitHub: new extras get their default, the rows their ticks.
 void MainComponent::catalogChanged() {
     snap = catalog->snapshot();
+
+    // GitHub doesn't answer: a quiet note in the log (it fixes itself, so no dot)
+    if (snap.problem.isNotEmpty() && snap.problem != lastProblem)
+        ErrorLog::get().add(ErrorLog::note, snap.problem);
+    lastProblem = snap.problem;
 
     for (auto& x : snap.extras)
         if (!extrasOn.count(x.id))
@@ -388,6 +416,7 @@ int MainComponent::layout() {
     // ---- the footer (paintFooter() fits these to the text it draws) ----
     hits.push_back({ { W - PAD - 150, y + 6, 150, 22 }, site, 0 });
     hits.push_back({ { W - PAD - 150 - 150, y + 6, 146, 22 }, updateNote, 0 });
+    hits.push_back({ { 0, 0, 0, 0 }, logNote, 0 }); // (only clickable while "Log" is shown)
     y += FOOTER;
     return y;
 }
@@ -689,8 +718,48 @@ void MainComponent::paintFooter(juce::Graphics& g, juce::Rectangle<int> r) {
     g.fillRect(r.getX(), r.getY(), r.getWidth(), 1);
 
     g.setFont(L.sans(11.5f));
+
+    // "Log" at the very left, only when the log has something in it. After a serious problem the user hasn't looked
+    // at: a red dot and red text (the dot blinks for a few seconds, then stays still). Otherwise quiet gray text.
+    float vx = (float)PAD; // where the version text starts
+    juce::Rectangle<int> logHit;
+    const auto& elog = ErrorLog::get();
+
+    if (!elog.entries().empty()) {
+        const bool alert = elog.hasUnseen();
+        float x = (float)PAD;
+
+        if (alert) {
+            if (!logBlinking() || blinkOn) {
+                g.setColour(p.red);
+                g.fillEllipse(x, (float)r.getCentreY() - 3.5f, 7, 7);
+            }
+            x += 12;
+        }
+
+        const float lw = juce::GlyphArrangement::getStringWidth(L.sans(11.5f, 600), "Log");
+        g.setFont(L.sans(11.5f, 600));
+        g.setColour(alert ? p.redText : (hoverKind == logNote ? p.ink : p.sub));
+        g.drawText("Log", juce::Rectangle<float>(x, (float)r.getY() + 1, lw + 2, (float)r.getHeight() - 1),
+                   juce::Justification::centredLeft, false);
+
+        // a thin line between "Log" and the version
+        const float sepX = x + lw + 10;
+        g.setColour(p.line);
+        g.fillRect(sepX, (float)r.getY() + 11, 1.0f, (float)r.getHeight() - 21);
+
+        logHit = juce::Rectangle<int>(PAD - 4, r.getY() + 6, (int)(sepX - PAD + 2), 22);
+        vx = sepX + 11;
+        g.setFont(L.sans(11.5f));
+    }
+
+    for (auto& h : hits)
+        if (h.kind == logNote)
+            h.r = logHit;
+
     g.setColour(p.sub);
-    g.drawText("V " Q_VERSION_SHOWN " - developed with AI assistance", PAD, r.getY() + 1, 300, r.getHeight() - 1,
+    g.drawText("V " Q_VERSION_SHOWN " - developed with AI assistance",
+               juce::Rectangle<float>(vx, (float)r.getY() + 1, 300, (float)r.getHeight() - 1),
                juce::Justification::centredLeft, false);
 
     // dmajorsound.com at the right edge (the logo sits in the header, top right - only once)
@@ -1062,6 +1131,10 @@ juce::String MainComponent::hintFor(const Hit& h) const {
             return "Click to switch the look: System, Dark or Light (now: " + Look::get().modeName() + ").";
         case refresh:
             return "Ask GitHub again for the newest versions.";
+        case logNote:
+            return ErrorLog::get().hasUnseen()
+                       ? "Something went wrong. Click to see the log, save it or email it to support."
+                       : "Click to see Collector's log, save it or email it to support.";
         case row: {
             if (h.index < 0 || h.index >= (int)snap.tools.size())
                 return {};
@@ -1136,6 +1209,10 @@ void MainComponent::mouseUp(const juce::MouseEvent& e) {
     const bool menu = e.mods.isPopupMenu();
 
     switch (h->kind) {
+        case logNote:
+            LogView::open(this);
+            repaint();
+            break;
         case qicon: {
             // the look: System -> Dark -> Light -> System
             auto& L = Look::get();
@@ -1570,12 +1647,28 @@ void MainComponent::paintBanner(juce::Graphics& g, juce::Rectangle<int> r) {
 //  The timer (every 100 ms): the update note blinks every 0.7 s; progress and the busy bar move
 // ---------------------------------------------------------------------------------------------------------------------
 
+// The log dot blinks only for a few seconds after a serious problem, and not while installing - it should be seen,
+// but not distract from the work.
+bool MainComponent::logBlinking() const {
+    const auto& elog = ErrorLog::get();
+    if (!elog.hasUnseen() || mode == running)
+        return false;
+    return (juce::Time::getCurrentTime() - elog.unseenSince()).inSeconds() < 8.0;
+}
+
 void MainComponent::timerCallback() {
     if (++blinkTicks >= 7) {
         blinkTicks = 0;
         blinkOn = !blinkOn;
-        if (self && self->state() == SelfUpdate::newerOut)
+        if ((self && self->state() == SelfUpdate::newerOut) || logBlinking())
             repaint();
+    }
+
+    // (the log dot's blinking has just ended: draw it still)
+    const bool lb = logBlinking();
+    if (lb != logWasBlinking) {
+        logWasBlinking = lb;
+        repaint();
     }
 
     if (mode == running ||
