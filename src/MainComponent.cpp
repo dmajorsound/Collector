@@ -26,7 +26,7 @@ static constexpr int W = 620, // window width
     PAD = 20,                 // margin left and right
     HEADER = 74,              // the header with icon, name and logo
     SECTION = 32,             // a section title ("Tools", "Plug-in formats", "Extras")
-    ROW = 56,                 // one tool
+    ROW = 62,                 // one tool (its tile is 56 high, with 3 px air above and below)
     CHIPS = 36,               // the line of format chips
     EXTRA = 30,               // one extra
     ACTION = 64,              // the action bar with the Install button
@@ -279,22 +279,26 @@ void MainComponent::detect() {
         });
 }
 
-// A row is ticked by itself when the tool is missing or older than its newest release - unless the user changed it.
+// Nothing is ticked by itself: when Collector opens, no tool is picked. The colors of the tiles (green = installed,
+// red = update) show what could be done; the user ticks what they want. A ticked row stays ticked through a refresh.
 void MainComponent::recomputeDefaults() {
-    for (auto& t : snap.tools) {
-        if (touched.count(t.id))
-            continue;
-        bool on = false;
-        if (actionable(t) && !detecting) {
-            const auto it = installed.find(t.id);
-            const auto& rel = snap.releases[t.id];
-            if (it == installed.end() || !it->second.present)
-                on = true;
-            else if (it->second.version.isNotEmpty() && newer(rel.tag, it->second.version))
-                on = true;
-        }
-        ticked[t.id] = on;
-    }
+    for (auto& t : snap.tools)
+        if (!touched.count(t.id))
+            ticked[t.id] = false;
+}
+
+// Green, red or plain (see the header). "Installed" without a known version counts as installed: nothing to compare.
+MainComponent::Mark MainComponent::markOf(const ToolDef& t) const {
+    if (detecting)
+        return Mark::plain;
+    const auto it = installed.find(t.id);
+    if (it == installed.end() || !it->second.present)
+        return Mark::plain;
+    const auto rit = snap.releases.find(t.id);
+    if (rit != snap.releases.end() && rit->second.state == 1 && it->second.version.isNotEmpty() &&
+        newer(rit->second.tag, it->second.version))
+        return Mark::update;
+    return Mark::installed;
 }
 
 // A tool can be installed when GitHub told its newest release and that release has an installer for this system.
@@ -558,20 +562,30 @@ void MainComponent::paintCheckbox(juce::Graphics& g, juce::Rectangle<float> r, b
     }
 }
 
-// One tool's row: icon, name and what it does, what is installed here, newest version and status, checkbox or bar.
+// One tool's tile: icon, name and what it does, what is installed here, newest version and status, checkbox or bar.
 void MainComponent::paintRow(juce::Graphics& g, int i, juce::Rectangle<int> r) {
     const auto& L = Look::get();
     const auto& p = L.pal();
     const auto& t = snap.tools[(size_t)i];
     const auto s = rowState(i);
 
-    // a light highlight under the mouse, and the line under the row
+    // The tile: a rounded frame 10 px outside the content, 3 px air above and below. Its color tells the state at a
+    // glance: green = installed and up to date, red = an update is out, a thin gray line = not on this computer.
+    const auto mark = markOf(t);
+    const juce::Colour markColour = mark == Mark::installed ? p.green : mark == Mark::update ? p.redText : p.line;
+    const auto tile = juce::Rectangle<float>((float)(PAD - 10), (float)r.getY() + 3.0f, (float)(W - 2 * PAD + 20),
+                                             (float)ROW - 6.0f);
+
+    // a light highlight under the mouse (inside the tile)
     if (hoverKind == row && hoverIndex == i && mode == picking && s.selectable) {
         g.setColour(p.accent.withAlpha(L.isDark() ? 0.08f : 0.05f));
-        g.fillRect(r);
+        g.fillRoundedRectangle(tile, 8.0f);
     }
-    g.setColour(p.line);
-    g.fillRect(r.getX(), r.getBottom() - 1, r.getWidth(), 1);
+    g.setColour(markColour);
+    g.drawRoundedRectangle(tile.reduced(0.75f), 8.0f, mark == Mark::plain ? 1.0f : 1.5f);
+
+    // the content sits 3 px down, inside the tile (everything below counts from here)
+    r = r.withTrimmedTop(3).withHeight(ROW - 6);
 
     // icon (a gray square until a new tool's icon has come in)
     const auto iconR = juce::Rectangle<float>((float)PAD, (float)r.getY() + 11.0f, 34.0f, 34.0f);
@@ -618,7 +632,8 @@ void MainComponent::paintRow(juce::Graphics& g, int i, juce::Rectangle<int> r) {
                                                      : juce::String("(version unknown)")) +
                    (f.isEmpty() ? juce::String()
                                 : juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")) + f.joinIntoString(", "));
-            hc = p.ink.withAlpha(0.75f);
+            // the same color as the frame: green when up to date, red when an update is out
+            hc = mark == Mark::plain ? p.ink.withAlpha(0.75f) : markColour;
         }
         g.setColour(hc);
         g.setFont(L.sans(12.5f));
@@ -679,7 +694,7 @@ void MainComponent::paintRow(juce::Graphics& g, int i, juce::Rectangle<int> r) {
 
     // the right column: checkbox while picking, progress bar while running
     const auto col =
-        juce::Rectangle<float>((float)(W - PAD - CHECK_COL), (float)r.getY(), (float)CHECK_COL, (float)ROW);
+        juce::Rectangle<float>((float)(W - PAD - CHECK_COL), (float)r.getY(), (float)CHECK_COL, (float)r.getHeight());
 
     if (mode == picking) {
         const bool on = ticked.count(t.id) && ticked.at(t.id);
@@ -1065,13 +1080,25 @@ void MainComponent::paint(juce::Graphics& g) {
             left = "Download about " + juce::String(juce::jmax(1, juce::roundToInt(mb))) +
                    juce::String(juce::CharPointer_UTF8(" MB \xc2\xb7 needs internet"));
         } else if (!detecting && !snap.loading) {
-            // "up to date" only when GitHub told us the newest versions
+            // Nothing is ticked (as when Collector opens): say what could be done. "Up to date" only when GitHub told
+            // us the newest versions.
             bool allKnown = !snap.tools.empty();
+            int updates = 0, missing = 0;
             for (auto& t : snap.tools) {
                 const auto it = snap.releases.find(t.id);
                 allKnown = allKnown && it != snap.releases.end() && it->second.state == 1;
+                const auto m = markOf(t);
+                if (m == Mark::update)
+                    updates++;
+                else if (m == Mark::plain && actionable(t))
+                    missing++;
             }
-            if (allKnown)
+            if (updates > 0)
+                left = (updates == 1 ? juce::String("1 update is out") : juce::String(updates) + " updates are out") +
+                       ". Tick what you want to install.";
+            else if (missing > 0)
+                left = "Tick the tools you want to install.";
+            else if (allKnown)
                 left = "Everything is up to date.";
         }
     }

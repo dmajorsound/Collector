@@ -106,6 +106,11 @@ private:
     };
     RowState rowState(int i) const;
 
+    // How a tool's tile is marked: green when it is installed and up to date, red when an update is out, plain when
+    // it is not on this computer (or nothing is known yet).
+    enum class Mark { plain, installed, update };
+    Mark markOf(const ToolDef& t) const;
+
     bool actionable(const ToolDef& t) const;          // has an installer for this system
     juce::StringArray formatsHere() const;            // the formats this system knows
     std::vector<const ExtraDef*> shownExtras() const; // the extras that make sense right now
