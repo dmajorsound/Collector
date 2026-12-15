@@ -25,30 +25,16 @@
   "assembler": {
    "files": [
     {
-     "size": 8678199,
-     "url": "https://github.com/dmajorsound/Assembler/releases/download/v0.1.18-beta/Assembler_0.1.18_mac.dmg"
+     "size": 8679284,
+     "url": "https://github.com/dmajorsound/Assembler/releases/download/v0.1.19-beta/Assembler_0.1.19_mac.dmg"
     },
     {
-     "size": 5203377,
-     "url": "https://github.com/dmajorsound/Assembler/releases/download/v0.1.18-beta/Assembler_0.1.18_win64.exe"
+     "size": 5204633,
+     "url": "https://github.com/dmajorsound/Assembler/releases/download/v0.1.19-beta/Assembler_0.1.19_win64.exe"
     }
    ],
-   "page": "https://github.com/dmajorsound/Assembler/releases/tag/v0.1.18-beta",
-   "tag": "v0.1.18-beta"
-  },
-  "separator": {
-   "files": [
-    {
-     "size": 43234,
-     "url": "https://github.com/dmajorsound/Separator/releases/download/v1.5/Separator-1.5-mac-uninstall.pkg"
-    },
-    {
-     "size": 250464866,
-     "url": "https://github.com/dmajorsound/Separator/releases/download/v1.5/Separator-1.5-mac.dmg"
-    }
-   ],
-   "page": "https://github.com/dmajorsound/Separator/releases/tag/v1.5",
-   "tag": "v1.5"
+   "page": "https://github.com/dmajorsound/Assembler/releases/tag/v0.1.19-beta",
+   "tag": "v0.1.19-beta"
   }
  },
  "collector": {
@@ -65,7 +51,7 @@
   "page": "https://github.com/dmajorsound/Collector/releases/tag/v1.7",
   "tag": "v1.7"
  },
- "generated": 1797262296,
+ "generated": 1797363392,
  "schema": 1,
  "tools": {
   "ahh": {
