@@ -10,6 +10,9 @@
 //    Windows: the new setup runs on its own and starts Collector again when it's done
 //
 //  The work happens on a background thread; the window hears about every change through onChange.
+//
+//  (2026-11-30, commit 1a97fd3: own update with a big message at start. Mac install and self-update confirmed working
+//  by Bernd on 2026-12-10 with Collector 1.4.)
 // =====================================================================================================================
 
 #include <juce_gui_basics/juce_gui_basics.h>

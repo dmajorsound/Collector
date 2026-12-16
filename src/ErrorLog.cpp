@@ -164,6 +164,7 @@ void ErrorLog::markSeen() {
 // ---------------------------------------------------------------------------------------------------------------------
 
 // Takes the user's home folder and login name out of a text: "/Users/bernd/Desktop" -> "~/Desktop".
+// (2026-12-14, approved with the 1.6 plan: the login name in paths is replaced, nothing else personal is in the log.)
 static juce::String anonymous(juce::String s) {
     const auto home = juce::File::getSpecialLocation(juce::File::userHomeDirectory).getFullPathName();
     if (home.length() > 3)
@@ -253,6 +254,8 @@ void ErrorLog::appStarted() {
     ownsRunningMark = true;
 
     // ---- did the last run end badly? ----
+    // (2026-12-14, proposed to Bernd and approved for 1.6: Collector notes "I am running" at start; if the mark is
+    // still there at the next start, it wasn't quit normally - it crashed or was forced to quit.)
     const bool crashed = crashFile().existsAsFile();
     const bool markLeft = settings().getBoolValue("running", false);
 

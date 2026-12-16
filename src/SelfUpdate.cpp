@@ -11,6 +11,7 @@
 namespace q {
 
 // GitHub's API, only asked when the version list can't be read
+// (2026-12-08, Collector 1.3: the self-update check uses the version list too, because of GitHub's 60-an-hour limit.)
 static const char* kApi = "https://api.github.com/repos/dmajorsound/Collector/releases?per_page=1";
 
 // ---------------------------------------------------------------------------------------------------------------------

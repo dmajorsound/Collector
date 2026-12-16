@@ -238,6 +238,9 @@ void LogView::saveLog() {
 }
 
 // Saves the report on the Desktop, shows the file, and opens a new email to support with the problems in its text.
+// Why (2026-12-14, Collector 1.6, agreed with Bernd): a program can't reliably put an attachment into a new email, so
+// the file lies on the Desktop to drag in, and the problems are in the email's text as well. Rejected: sending the
+// log in the background - nothing is ever sent by itself, the user presses Send.
 void LogView::emailSupport() {
     const auto f = desktop().getChildFile(ErrorLog::exportFileName());
     const bool saved = f.replaceWithText(ErrorLog::get().report());

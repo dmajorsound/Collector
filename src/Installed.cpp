@@ -105,6 +105,7 @@ InstalledInfo detectInstalled(const ToolDef& t) {
     const OsDef& os = t.os;
 
     // 1. Are its files there? The files count, not the receipts - a receipt can outlive the tool.
+    //    (2026-11-30, commit 68b8e1a: Collector shows what is installed - version and formats.)
     if (t.isPlugin()) {
         // a plug-in: look for every format, in the folders for everyone and in the user's own
         for (bool user : { false, true })
