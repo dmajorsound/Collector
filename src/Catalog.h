@@ -37,10 +37,16 @@ struct OsDef {
     // Old files a newer version of the tool no longer has (Alfred's Restore/Sidon models before 0.55). After the
     // tool's installer ran without an error, Collector removes those of them that are still there - the installer
     // may have removed them itself already. "remove_old" in tools.json; see oldFilesFolder() in Util.h for where.
+    // Why (2026-12-13, Bernd's decision for Alfred 0.55): Collector clears the old Restore/Sidon models away (about
+    // 340 MB). Bernd first picked "Alfred's installer does it", then corrected it to Collector. His rules: only AFTER
+    // the installer succeeded (a failed install leaves the old Alfred and its models alone), and each file is checked
+    // first, because Alfred 0.55's own installer may have removed it already - so this is a safety net. The list sits
+    // in tools.json, not in the code: no new Collector needed when it changes.
     juce::String oldFolder;        // the folder they lie in ("/Library/Application Support/dmajorsound/Alfred")
     juce::StringArray oldFiles;    // their names inside it ("restore.fp16.onnx", ...)
     juce::StringArray oldReceipts; // macOS: package ids for macOS to forget ("com.dmajorsound.alfred.restore")
     juce::String oldSince;         // only when the version installed is this one or newer ("0.55"; empty: always)
+                                   // (2026-12-13: Alfred 0.55 was not online yet; 0.54 still needs its models)
 
     bool valid = false; // passed all checks (see Catalog::parse)
 };

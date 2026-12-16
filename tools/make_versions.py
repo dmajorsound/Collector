@@ -5,10 +5,14 @@ Run by the GitHub Action "Versions" every 15 minutes, signed in with the reposit
 that thousands of requests an hour). Collector reads the result as one plain file from raw.githubusercontent.com,
 so its users no longer run into GitHub's limit of 60 API requests an hour per internet connection.
 
+Why (2026-12-08, bug: "No answer from GitHub" for every tool, Collector 1.3): Collector and the tools' own update
+checks shared those 60 requests, and at a school all computers share one connection.
+
 Next to versions.json it writes releases/<Repo>.json for every app, in the same shape as GitHub's API answer
 (https://api.github.com/repos/dmajorsound/<Repo>/releases?per_page=1): a list with the newest release, its "tag_name",
 "html_url" and "assets". The update notes inside the tools (Ahh!, Alfred, Binocular, OLAAF, AAFugo, MARK, Separator,
 Assembler) read that file instead of the API, so they need no new reader and never count against the limit.
+(2026-12-10, commit ba36a8e. Switching the tools over is still open and belongs in their own projects.)
 
     GH_TOKEN=... python3 tools/make_versions.py out/versions.json     (also writes out/releases/*.json)
 """
@@ -19,6 +23,7 @@ TOKEN = os.environ.get("GH_TOKEN", "")
 
 # Apps that are not in tools.json (Collector doesn't install them) but have their own update note. They are listed
 # under "apps" in versions.json, so Collector and Assembler, which read "tools", never see them.
+# (2026-12-10: AAFugo, MARK, Separator, Assembler are left out of tools.json on purpose until they are released.)
 APPS = {"assembler": "Assembler", "aafugo": "AAFugo", "mark": "Mark", "separator": "Separator"}
 
 def newest_release(repo):

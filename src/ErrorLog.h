@@ -14,6 +14,10 @@
 //  Privacy: the exported text replaces the user's home folder with "~" and the login name with "<user>".
 //
 //  Everything here runs on the message thread, except the crash handler (see ErrorLog.cpp).
+//
+//  Why (2026-12-14, Bernd's wish, Collector 1.6): "when there are app errors, crashes or bugs, a log should blink
+//  bottom left and be exportable; send to support@dmajorsound.com". Agreed with him before building: blink only for
+//  serious problems and only shortly, small things quietly; buttons Save Log... / Email Support / Clear.
 // =====================================================================================================================
 
 #pragma once

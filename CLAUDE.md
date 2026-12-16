@@ -13,6 +13,11 @@ releases. One JUCE app for macOS (Universal) and Windows. Concept and all decisi
 - Look: white light mode (never gray surfaces, never beige), dark mode, fonts Mulish + Red Hat Mono, no
   "AI-looking" design. Check every change for overlapping text/graphics.
 - Comment the code clearly.
+- **Reasons go into the code** (Bernd, 2026-12-16): every idea, decision and reason as a short comment directly above
+  the code it is about: why the feature was built, why it is solved this way, which alternative was rejected and why.
+  Name the date and the occasion (wish, bug, PR), e.g. `// Why (2026-12-14, Bernd's wish, Collector 1.7, PR #2): ...`.
+  When you change code, update its reason comments - never delete them. Code without a reason: add what notes,
+  the concept, commits and PRs tell; never invent a reason.
 - Changes to the tools themselves (Ahh!, Alfred, …) belong in their own chats/repos, not here.
 
 ## Layout

@@ -19,6 +19,8 @@ class MainWindow final : public juce::DocumentWindow {
 public:
     // The title bar says "Collector - Dedicated to sound."; the window can't be resized (its height follows the
     // content).
+    // (2026-11-30, commits 05cc7a1 and a55d566: "Dedicated to sound." moved from the footer to the title bar; the
+    // old subtitle "Gadget Specialist" went with the name Q.)
     MainWindow()
         : juce::DocumentWindow("Collector - Dedicated to sound.", Look::get().pal().bg,
                                juce::DocumentWindow::closeButton | juce::DocumentWindow::minimiseButton) {

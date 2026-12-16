@@ -4,6 +4,9 @@
 //  The colors and fonts of the dmajorsound tools (Mulish + Red Hat Mono, built into the app), in light and dark.
 //  Light is white with thin lines - no gray surfaces. The look follows the system unless the user picked one with a
 //  click on the Collector icon: System -> Dark -> Light.
+//
+//  Why (2026-11-29, Q 1.0 concept and Bernd's look rules): Collector looks like the tools themselves - same fonts,
+//  white light mode (never gray, never beige surfaces), a dark mode, nothing that looks "AI-made".
 // =====================================================================================================================
 
 #pragma once
