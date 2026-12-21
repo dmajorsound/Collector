@@ -2,17 +2,17 @@
  {
   "assets": [
    {
-    "browser_download_url": "https://github.com/dmajorsound/Assembler/releases/download/v0.1.20-beta/Assembler_0.1.20_mac.dmg",
-    "name": "Assembler_0.1.20_mac.dmg",
-    "size": 8732625
+    "browser_download_url": "https://github.com/dmajorsound/Assembler/releases/download/v0.1.21-beta/Assembler_0.1.21_mac.dmg",
+    "name": "Assembler_0.1.21_mac.dmg",
+    "size": 8745815
    },
    {
-    "browser_download_url": "https://github.com/dmajorsound/Assembler/releases/download/v0.1.20-beta/Assembler_0.1.20_win64.exe",
-    "name": "Assembler_0.1.20_win64.exe",
-    "size": 5218359
+    "browser_download_url": "https://github.com/dmajorsound/Assembler/releases/download/v0.1.21-beta/Assembler_0.1.21_win64.exe",
+    "name": "Assembler_0.1.21_win64.exe",
+    "size": 5224472
    }
   ],
-  "html_url": "https://github.com/dmajorsound/Assembler/releases/tag/v0.1.20-beta",
-  "tag_name": "v0.1.20-beta"
+  "html_url": "https://github.com/dmajorsound/Assembler/releases/tag/v0.1.21-beta",
+  "tag_name": "v0.1.21-beta"
  }
 ]

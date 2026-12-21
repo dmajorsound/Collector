@@ -4,37 +4,37 @@
    "files": [
     {
      "size": 43235,
-     "url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.2.5/AAFUGO-0.2.5-mac-uninstall.pkg"
+     "url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.3.0/AAFUGO-0.3.0-mac-uninstall.pkg"
     },
     {
-     "size": 750900,
-     "url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.2.5/AAFUGO-0.2.5-mac.dmg"
+     "size": 1312425,
+     "url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.3.0/AAFUGO-0.3.0-mac.dmg"
     },
     {
-     "size": 2104368,
-     "url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.2.5/AAFUGO-0.2.5-win64-uninstall.exe"
+     "size": 2104382,
+     "url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.3.0/AAFUGO-0.3.0-win64-uninstall.exe"
     },
     {
-     "size": 2294572,
-     "url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.2.5/AAFUGO-0.2.5-win64.exe"
+     "size": 2467866,
+     "url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.3.0/AAFUGO-0.3.0-win64.exe"
     }
    ],
-   "page": "https://github.com/dmajorsound/AAFugo/releases/tag/v0.2.5",
-   "tag": "v0.2.5"
+   "page": "https://github.com/dmajorsound/AAFugo/releases/tag/v0.3.0",
+   "tag": "v0.3.0"
   },
   "assembler": {
    "files": [
     {
-     "size": 8732625,
-     "url": "https://github.com/dmajorsound/Assembler/releases/download/v0.1.20-beta/Assembler_0.1.20_mac.dmg"
+     "size": 8745815,
+     "url": "https://github.com/dmajorsound/Assembler/releases/download/v0.1.21-beta/Assembler_0.1.21_mac.dmg"
     },
     {
-     "size": 5218359,
-     "url": "https://github.com/dmajorsound/Assembler/releases/download/v0.1.20-beta/Assembler_0.1.20_win64.exe"
+     "size": 5224472,
+     "url": "https://github.com/dmajorsound/Assembler/releases/download/v0.1.21-beta/Assembler_0.1.21_win64.exe"
     }
    ],
-   "page": "https://github.com/dmajorsound/Assembler/releases/tag/v0.1.20-beta",
-   "tag": "v0.1.20-beta"
+   "page": "https://github.com/dmajorsound/Assembler/releases/tag/v0.1.21-beta",
+   "tag": "v0.1.21-beta"
   }
  },
  "collector": {
@@ -51,7 +51,7 @@
   "page": "https://github.com/dmajorsound/Collector/releases/tag/v1.7",
   "tag": "v1.7"
  },
- "generated": 1797859633,
+ "generated": 1797889732,
  "schema": 1,
  "tools": {
   "ahh": {
