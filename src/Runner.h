@@ -30,6 +30,8 @@ struct Plan {
 
 struct ItemStatus {
     enum Phase { waiting, downloading, installing, done, failed, cancelled };
+    bool isEnded() const { return phase == done || phase == failed || phase == cancelled; }
+
     Phase phase = waiting;
     double progress = 0.0; // downloading: 0..1, -1 = size unknown
     juce::String note;     // failed: the reason
@@ -55,7 +57,9 @@ private:
     void handleAsyncUpdate() override;
     void set(const juce::String& id, ItemStatus::Phase ph, double prog = 0.0, const juce::String& note = {});
     void readStatusFile(const juce::File& f, const std::vector<PlanItem*>& items);
-    bool installAll(const std::vector<PlanItem*>& items, const juce::File& dir);
+    void setCurrent(const juce::String& line); // the line current() returns
+    void installAll(const std::vector<PlanItem*>& items, const juce::File& dir);
+    void endUnfinished(bool refused, const char* installerName);
     void writeManualLinks();
     Plan plan;
     mutable std::mutex mu;

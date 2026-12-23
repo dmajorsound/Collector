@@ -71,14 +71,32 @@ struct ExtraDef {
     bool byDefault = false;
 };
 
+// The entry with this id in a list of tools or extras; nullptr when there is none.
+template <typename Def>
+const Def* findById(const std::vector<Def>& list, const juce::String& id) {
+    for (auto& entry : list)
+        if (entry.id == id)
+            return &entry;
+
+    return nullptr;
+}
+
 // The newest release of one tool.
 struct Release {
-    int state = 0;        // 0 still asking, 1 found, 2 no answer / no release
+    enum State {
+        asking,  // no answer yet
+        found,   // the release is known
+        notFound // no answer / no release (see error)
+    };
+
+    State state = asking;
     juce::String tag;     // "v1.4.0"
     juce::String page;    // its release page
     juce::String asset;   // this system's installer
     juce::int64 size = 0; // installer size in bytes
     juce::String error;   // why there is no answer
+
+    bool isFound() const { return state == found; }
 };
 
 class Catalog : private juce::Thread, private juce::AsyncUpdater {
@@ -95,10 +113,12 @@ public:
         std::vector<ExtraDef> extras;
         std::map<juce::String, Release> releases;  // by tool id
         std::map<juce::String, juce::Image> icons; // by tool id
-        bool listFromNetwork = false;              // false: GitHub didn't answer, the built-in list is shown
         bool loading = true;
         juce::String problem;     // a sentence for the user when GitHub doesn't answer
         bool problemSoft = false; // true: Collector still shows versions (from last time) - not drawn in red
+
+        // The tool's newest release, or nullptr as long as it isn't known.
+        const Release* foundRelease(const juce::String& toolId) const;
     };
 
     Snapshot snapshot() const;
@@ -110,13 +130,12 @@ private:
     void run() override;               // the background loading
     void handleAsyncUpdate() override; // passes onChange on to the message thread
 
-    Release fetchRelease(const ToolDef& t, int& status);
-    bool loadVersionList(const std::vector<ToolDef>& tools, std::map<juce::String, Release>& found, juce::int64& time,
-                         int& status, const std::function<bool()>& cancelled);
-
-    // the versions Collector saw last time (for when GitHub doesn't answer)
-    static void saveCache(const std::map<juce::String, Release>& found);
-    static bool loadCache(const std::vector<ToolDef>& tools, std::map<juce::String, Release>& found, juce::int64& time);
+    // The three steps of run().
+    using Releases = std::map<juce::String, Release>; // by tool id
+    struct VersionList;
+    std::vector<ToolDef> loadToolList();
+    void loadReleases(const std::vector<ToolDef>& tools, const VersionList& versions);
+    void loadNewIcons(const std::vector<ToolDef>& tools);
 
     mutable std::mutex mu; // guards s (the background thread writes, the window reads)
     Snapshot s;
@@ -124,6 +143,13 @@ private:
 
 // The version list the Collector repository keeps (tools/make_versions.py), as JSON.
 bool fetchVersionList(juce::var& list, int& status, const std::function<bool()>& cancelled = {});
+
+// One entry of that list ({ "tag", "page", "files" }) as a checked release of the given repository.
+Release releaseFromList(const juce::var& entry, const juce::String& repo);
+
+// The newest release of a repository, straight from GitHub's API (counts against its limit of 60 requests an hour -
+// only for when the version list can't be read). status: the HTTP status, 0 = no connection.
+Release fetchNewestRelease(const juce::String& repo, int& status, const std::function<bool()>& cancelled = {});
 
 // This system's installer among a release's files: "...mac.dmg" on macOS, "...win64.exe" on Windows, never an
 // uninstaller, and only from the tool's own release downloads.

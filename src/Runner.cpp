@@ -69,8 +69,8 @@ Runner::Runner() : juce::Thread("Collector runner") {
 
 Runner::~Runner() {
     stopRequested = true;
-    cancelPendingUpdate();
-    stopThread(60000); // (an installer that already runs is allowed to finish)
+    stopThread(60000);     // (an installer that already runs is allowed to finish)
+    cancelPendingUpdate(); // (after the thread has ended: it can't announce anything new any more)
 }
 
 void Runner::start(const Plan& p) {
@@ -112,6 +112,11 @@ std::map<juce::String, ItemStatus> Runner::status() const {
 juce::String Runner::current() const {
     std::lock_guard<std::mutex> lock(mu);
     return cur;
+}
+
+void Runner::setCurrent(const juce::String& line) {
+    std::lock_guard<std::mutex> lock(mu);
+    cur = line;
 }
 
 // Sets one row's status and tells the window.
@@ -168,12 +173,8 @@ void Runner::run() {
 #endif
 
         // the line above the button: "2 of 3 · Binocular 1.4.0"
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            cur = juce::String(i + 1) + " of " + juce::String(count) +
-                  juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")) + item.tool.name + " " +
-                  shownVersion(item.release.tag);
-        }
+        setCurrent(juce::String(i + 1) + " of " + juce::String(count) + utf8(" \xc2\xb7 ") + item.tool.name + " " +
+                   shownVersion(item.release.tag));
 
         // the file gets a name Collector chose ("binocular.dmg") - nothing from the network
         const juce::String ext = item.release.asset.fromLastOccurrenceOf(".", true, false).toLowerCase();
@@ -183,12 +184,7 @@ void Runner::run() {
 
         juce::String err;
         const bool ok = download(
-            item.release.asset, target,
-            [this, &item](double p) {
-                std::lock_guard<std::mutex> lock(mu);
-                st[item.tool.id].progress = p;
-                triggerAsyncUpdate();
-            },
+            item.release.asset, target, [this, &item](double p) { set(item.tool.id, ItemStatus::downloading, p); },
             [this] { return stopRequested.load() || threadShouldExit(); }, err);
 
         if (!ok) {
@@ -205,10 +201,7 @@ void Runner::run() {
     // ---- 2. the installers (and the removal of the old Roomservice), administrator rights asked for once ----
 
     if (!stopRequested.load() && (!ready.empty() || !plan.removeFiles.isEmpty())) {
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            cur = juce::String(juce::CharPointer_UTF8("Installing \xe2\x80\xa6"));
-        }
+        setCurrent(utf8("Installing \xe2\x80\xa6"));
         triggerAsyncUpdate();
 
         installAll(ready, dir);
@@ -228,10 +221,7 @@ void Runner::run() {
     // ---- done: tidy up ----
 
     dir.deleteRecursively();
-    {
-        std::lock_guard<std::mutex> lock(mu);
-        cur.clear();
-    }
+    setCurrent({});
 
     running = false;
     triggerAsyncUpdate();
@@ -267,10 +257,8 @@ void Runner::readStatusFile(const juce::File& f, const std::vector<PlanItem*>& i
             set(id, ItemStatus::installing, 1.0);
 
             for (auto* item : items)
-                if (item->tool.id == id) {
-                    std::lock_guard<std::mutex> lock(mu);
-                    cur = (item->uninstall ? "Removing " : "Installing ") + item->tool.name;
-                }
+                if (item->tool.id == id)
+                    setCurrent((item->uninstall ? "Removing " : "Installing ") + item->tool.name);
         } else if (word == "ok" && now.phase != ItemStatus::done) {
             set(id, ItemStatus::done, 1.0);
         } else if (word == "fail" && now.phase != ItemStatus::failed) {
@@ -281,6 +269,16 @@ void Runner::readStatusFile(const juce::File& f, const std::vector<PlanItem*>& i
                                    : "The installer stopped with an error (see the log)");
         }
     }
+}
+
+// At the end of installAll: whatever hasn't ended by now was cancelled (refused: the password dialog or UAC prompt was
+// closed) or didn't work. The manual links come later, they are not looked at here.
+void Runner::endUnfinished(bool refused, const char* installerName) {
+    for (auto& [id, s] : status())
+        if (id != "manuals" && !s.isEnded())
+            set(id, refused ? ItemStatus::cancelled : ItemStatus::failed, 0,
+                refused ? juce::String("Cancelled")
+                        : "The " + juce::String(installerName) + " didn't finish (see the log)");
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -416,7 +414,7 @@ juce::String macInstallScript(const std::vector<PlanItem*>& items, const juce::A
 //  Why (2026-11-29, Q 1.0 concept): one password dialog for all picked tools, not one per installer.
 // ---------------------------------------------------------------------------------------------------------------------
 
-bool Runner::installAll(const std::vector<PlanItem*>& items, const juce::File& dir) {
+void Runner::installAll(const std::vector<PlanItem*>& items, const juce::File& dir) {
     const juce::File status = dir.getChildFile("status.txt");
     const juce::File script = dir.getChildFile("install.sh");
     status.replaceWithText({});
@@ -435,7 +433,7 @@ bool Runner::installAll(const std::vector<PlanItem*>& items, const juce::File& d
     if (!script.replaceWithText(sh, false, false, "\n")) {
         for (auto* item : items)
             set(item->tool.id, ItemStatus::failed, 0, "Collector can't write to its cache folder");
-        return false;
+        return;
     }
     logLine("install script: " + script.getFullPathName());
 
@@ -452,29 +450,27 @@ bool Runner::installAll(const std::vector<PlanItem*>& items, const juce::File& d
                          juce::ChildProcess::wantStdErr | juce::ChildProcess::wantStdOut)) {
         for (auto* item : items)
             set(item->tool.id, ItemStatus::failed, 0, "The installer couldn't be started");
-        return false;
+        return;
     }
 
     // While it runs: collect what it says, and follow the status file so the rows move along.
     juce::MemoryOutputStream out;
-
-    while (osascript.isRunning()) {
+    const auto readSome = [&osascript, &out] {
         char buffer[512];
         const int got = osascript.readProcessOutput(buffer, (int)sizeof(buffer));
         if (got > 0)
             out.write(buffer, (size_t)got);
+        return got > 0;
+    };
 
+    while (osascript.isRunning()) {
+        readSome();
         readStatusFile(status, items);
         juce::Thread::sleep(150);
     }
 
-    // whatever it said after the last look
-    for (;;) {
-        char buffer[512];
-        const int got = osascript.readProcessOutput(buffer, (int)sizeof(buffer));
-        if (got <= 0)
-            break;
-        out.write(buffer, (size_t)got);
+    while (readSome()) {
+        // whatever it said after the last look
     }
     readStatusFile(status, items);
 
@@ -487,14 +483,7 @@ bool Runner::installAll(const std::vector<PlanItem*>& items, const juce::File& d
     if (said.isNotEmpty())
         logLine("osascript: " + said.trim());
 
-    // whatever didn't finish: cancelled (password dialog closed) or failed
-    for (auto& [id, s] : this->status())
-        if (id != "manuals" && s.phase != ItemStatus::done && s.phase != ItemStatus::failed &&
-            s.phase != ItemStatus::cancelled)
-            set(id, refused ? ItemStatus::cancelled : ItemStatus::failed, 0,
-                refused ? "Cancelled" : "The installer didn't finish (see the log)");
-
-    return !refused;
+    endUnfinished(refused, "installer");
 }
 
 #elif JUCE_WINDOWS
@@ -521,6 +510,11 @@ static juce::StringArray setupArgs(const PlanItem& item) {
         args.add("/COMPONENTS=" + item.on.joinIntoString(","));
 
     return args;
+}
+
+// The arguments for a tool's own uninstaller: quiet.
+static juce::StringArray uninstallArgs() {
+    return { "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" };
 }
 
 // The tool's own uninstaller ("C:\...\unins000.exe") from its uninstall entry in the registry. Empty when none.
@@ -554,7 +548,7 @@ static int runAndWait(const juce::String& exe, const juce::StringArray& args) {
     return (int)p.getExitCode();
 }
 
-bool Runner::installAll(const std::vector<PlanItem*>& items, const juce::File& dir) {
+void Runner::installAll(const std::vector<PlanItem*>& items, const juce::File& dir) {
     const juce::File status = dir.getChildFile("status.txt");
     const juce::File jobs = dir.getChildFile("jobs.json");
     status.replaceWithText({});
@@ -570,16 +564,16 @@ bool Runner::installAll(const std::vector<PlanItem*>& items, const juce::File& d
             continue;
         }
 
+        const juce::String u = item->uninstall ? uninstaller(item->tool) : juce::String();
+        if (item->uninstall && u.isEmpty()) {
+            set(item->tool.id, ItemStatus::failed, 0, "No uninstaller found");
+            continue;
+        }
+
         auto* job = new juce::DynamicObject();
         job->setProperty("id", item->tool.id);
 
         if (item->uninstall) {
-            const juce::String u = uninstaller(item->tool);
-            if (u.isEmpty()) {
-                set(item->tool.id, ItemStatus::failed, 0, "No uninstaller found");
-                delete job;
-                continue;
-            }
             job->setProperty("uninstall", u);
         } else {
             job->setProperty("exe", dir.getChildFile(item->tool.id + ".exe").getFullPathName());
@@ -587,18 +581,11 @@ bool Runner::installAll(const std::vector<PlanItem*>& items, const juce::File& d
             // old files to clear away after the setup ("remove_old" in tools.json)
             if (item->tool.os.oldFolder.isNotEmpty()) {
                 job->setProperty("old_folder", item->tool.os.oldFolder);
-                juce::Array<juce::var> names;
-                for (auto& f : item->tool.os.oldFiles)
-                    names.add(f);
-                job->setProperty("old_files", names);
+                job->setProperty("old_files", item->tool.os.oldFiles);
             }
         }
 
-        juce::Array<juce::var> args;
-        for (auto& s : (item->uninstall ? juce::StringArray{ "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" }
-                                        : setupArgs(*item)))
-            args.add(s);
-        job->setProperty("args", args);
+        job->setProperty("args", item->uninstall ? uninstallArgs() : setupArgs(*item));
 
         list.add(juce::var(job));
     }
@@ -662,7 +649,7 @@ bool Runner::installAll(const std::vector<PlanItem*>& items, const juce::File& d
         int rc;
         if (item->uninstall) {
             const juce::String u = uninstaller(item->tool);
-            rc = u.isEmpty() ? -1 : runAndWait(u, { "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" });
+            rc = u.isEmpty() ? -1 : runAndWait(u, uninstallArgs());
         } else {
             rc = runAndWait(dir.getChildFile(item->tool.id + ".exe").getFullPathName(), setupArgs(*item));
         }
@@ -672,14 +659,27 @@ bool Runner::installAll(const std::vector<PlanItem*>& items, const juce::File& d
             rc == 0 ? juce::String() : "The setup stopped with an error (" + juce::String(rc) + ")");
     }
 
-    // ---- whatever didn't finish: cancelled (UAC prompt declined) or failed ----
+    endUnfinished(refused, "setup");
+}
 
-    for (auto& [id, s] : this->status())
-        if (id != "manuals" && (s.phase == ItemStatus::waiting || s.phase == ItemStatus::installing))
-            set(id, refused ? ItemStatus::cancelled : ItemStatus::failed, 0,
-                refused ? "Cancelled" : "The setup didn't finish (see the log)");
+// After a good setup: the old files the tool no longer has, only those still there (the setup may have removed them
+// itself). Checked again here: only dmajorsound's folders, plain file names.
+// (2026-12-13, Bernd's decision for Alfred 0.55 - see OsDef in Catalog.h.)
+static void removeOldFiles(const juce::String& id, const juce::String& folder, const juce::var& names) {
+    if (!oldFilesFolder(folder) || !names.isArray())
+        return;
 
-    return !refused;
+    for (auto& n : *names.getArray()) {
+        const juce::String name = n.toString();
+        if (!plain(name, 80, "._-"))
+            continue;
+
+        const juce::File file = expandPath(folder).getChildFile(name);
+        const juce::String result = !file.existsAsFile() ? " already gone"
+                                    : file.deleteFile()  ? " removed"
+                                                         : " can't be removed";
+        logLine(id + ": old file " + name + result);
+    }
 }
 
 // The elevated copy of Collector (started with "--q-jobs <file>", see Main.cpp): runs the jobs and quits.
@@ -724,23 +724,8 @@ int Runner::runElevatedJobs(const juce::File& jobFile) {
                 }
                 rc = runAndWait(exe.getFullPathName(), args);
 
-                // after a good setup: the old files it no longer has, only those still there (the setup may have
-                // removed them itself). Checked again here: only dmajorsound's folders, plain file names.
-                // (2026-12-13, Bernd's decision for Alfred 0.55 - see OsDef in Catalog.h.)
-                const juce::String oldFolder = job["old_folder"].toString();
-                if (rc == 0 && oldFilesFolder(oldFolder))
-                    if (auto* names = job["old_files"].getArray())
-                        for (auto& n : *names) {
-                            const juce::String name = n.toString();
-                            if (!plain(name, 80, "._-"))
-                                continue;
-                            const juce::File f = expandPath(oldFolder).getChildFile(name);
-                            if (f.existsAsFile())
-                                logLine(id + ": old file " + name +
-                                        (f.deleteFile() ? " removed" : " can't be removed"));
-                            else
-                                logLine(id + ": old file " + name + " already gone");
-                        }
+                if (rc == 0)
+                    removeOldFiles(id, job["old_folder"].toString(), job["old_files"]);
             } else if (job.hasProperty("uninstall")) {
                 // a tool's own uninstaller (Inno Setup names it "unins000.exe")
                 const juce::File u(job["uninstall"].toString());
@@ -771,7 +756,7 @@ int Runner::runElevatedJobs(const juce::File& jobFile) {
 //  Linux: not shipped. Pretends to install, so the window can be tried out.
 // ---------------------------------------------------------------------------------------------------------------------
 
-bool Runner::installAll(const std::vector<PlanItem*>& items, const juce::File&) {
+void Runner::installAll(const std::vector<PlanItem*>& items, const juce::File&) {
     for (auto* item : items) {
         set(item->tool.id, ItemStatus::installing, 1.0);
         juce::Thread::sleep(400);
@@ -780,8 +765,6 @@ bool Runner::installAll(const std::vector<PlanItem*>& items, const juce::File&) 
 
     if (!plan.removeFiles.isEmpty())
         set("roomservice", ItemStatus::done, 1.0);
-
-    return true;
 }
 
 #endif

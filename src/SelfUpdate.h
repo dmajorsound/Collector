@@ -37,6 +37,18 @@ public:
 
     State state() const { return st.load(); }
 
+    // Can install() do something right now (a newer Collector is out, or a failed try can be repeated)?
+    bool canInstall() const {
+        const State now = state();
+        return now == newerOut || now == failed;
+    }
+
+    // Is the new Collector coming in or being put in place?
+    bool isWorking() const {
+        const State now = state();
+        return now == downloading || now == installing;
+    }
+
     juce::String tag() const;   // the newer release, e.g. "v1.4"
     juce::String page() const;  // its release page on GitHub
     double progress() const;    // while downloading: 0..1
@@ -53,8 +65,10 @@ private:
     void run() override;               // the background thread: check() or apply()
     void handleAsyncUpdate() override; // passes changes on to the window
 
-    void check(); // is a newer Collector out?
-    void apply(); // download it and put it in place
+    void check();                         // is a newer Collector out?
+    void apply();                         // download it and put it in place
+    bool putInPlace(const juce::File& f); // step 2 of apply(), different on every system; false: failed (see error())
+    void fail(const juce::String& why);   // state "failed" with this reason
 
     std::atomic<State> st{ asking };
 

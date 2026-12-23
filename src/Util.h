@@ -3,6 +3,7 @@
 //
 //  - version numbers: read, compare and show them
 //  - checks for every text that comes from the network (GitHub, tools.json)
+//  - texts with characters outside plain ASCII ("…", "·")
 //  - quoting for the one shell script Collector writes on the Mac
 //  - Collector's settings file and paths from tools.json
 // =====================================================================================================================
@@ -15,6 +16,14 @@
 #include <vector>
 
 namespace q {
+
+// ---- texts -----------------------------------------------------------------------------------------------------------
+
+// A text with characters outside plain ASCII, written as UTF-8 bytes: utf8("Installing \xe2\x80\xa6").
+// (A plain juce::String("...") would show wrong characters for them.)
+inline juce::String utf8(const char* bytes) {
+    return juce::String(juce::CharPointer_UTF8(bytes));
+}
 
 // ---- version numbers -------------------------------------------------------------------------------------------------
 
