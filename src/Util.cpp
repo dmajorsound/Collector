@@ -157,6 +157,8 @@ juce::String shellQuote(const juce::String& s) {
 // ---------------------------------------------------------------------------------------------------------------------
 
 // A folder Collector may clear old files from (see Util.h): dmajorsound's folder for one tool, nothing else.
+// (2026-12-13, Alfred 0.55, commit eb43f14: "only dmajorsound folders" - a wrong tools.json can't delete anything
+// else.)
 bool oldFilesFolder(const juce::String& folder) {
     static const char* bases[] = { "/Library/Application Support/dmajorsound/", "%PROGRAMDATA%\\dmajorsound\\" };
 

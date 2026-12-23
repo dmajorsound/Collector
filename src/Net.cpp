@@ -18,6 +18,7 @@ namespace q {
 //
 //  When GitHub refuses a request because too many came from this internet connection (status 403 or 429), it says in
 //  the header "X-RateLimit-Reset" when the limit ends. We keep that time, so the window can say "again from 15:40".
+//  (2026-12-08, bug "No answer from GitHub", Collector 1.3: tell the reason, with the time the limit ends.)
 // ---------------------------------------------------------------------------------------------------------------------
 
 static std::atomic<juce::int64> limitEnds{ 0 }; // seconds since 1970, 0 = GitHub never said no

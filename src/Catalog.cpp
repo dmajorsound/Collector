@@ -19,12 +19,20 @@ namespace q {
 // ---------------------------------------------------------------------------------------------------------------------
 
 // the tool list, from the main branch of the Collector repository
+// Why (2026-11-29, Q 1.0 concept): read on every start, so a new tool shows up in every Collector without a new
+// Collector version. The copy built into the app is only for when GitHub can't be reached.
 static const char* kList = "https://raw.githubusercontent.com/dmajorsound/Collector/main/tools.json";
 
 // the version list the GitHub Action "Versions" keeps up to date (see tools/make_versions.py)
 // The version list comes from dmajorsound.com first: the website asks GitHub itself (every 5 minutes at the most) and
 // has the newest releases within minutes of a release. The file on the "versions" branch is the second source: GitHub
 // runs its scheduled action late, sometimes hours.
+// Why (2026-12-08, bug: "No answer from GitHub" for every tool, Collector 1.3): GitHub allows 60 API requests an
+// hour per internet connection. Collector (5 per start) and the tools' own update checks share them, and at a school
+// all computers share one connection. Rejected: asking GitHub's API tool by tool on every start (that used the limit
+// up). Since then one plain file, not counted against the limit.
+// Why the website first (2026-12-10, Collector 1.4): it knows a new release within minutes, the "versions" branch
+// sometimes only hours later.
 static const char* kVersionsSite = "https://dmajorsound.com/software/dl.php?info=all";
 static const char* kVersions = "https://raw.githubusercontent.com/dmajorsound/Collector/versions/versions.json";
 
@@ -232,6 +240,8 @@ bool Catalog::parse(const juce::String& json, std::vector<ToolDef>& tools, std::
             // An extra with a license to accept first: Collector no longer has a license dialog (it was only for
             // Alfred's Restore model, gone since Alfred 0.55). Such an extra, e.g. from an old tools.json, is left out
             // rather than installed without asking.
+            // (2026-12-13, Bernd's wish for Alfred 0.55: remove the Enhance extra and its license dialog, and make sure
+            // an old tools.json in the cache doesn't trip Collector up.)
             if (e["license"].isObject())
                 continue;
 
@@ -393,6 +403,9 @@ void Catalog::run() {
     juce::String note;
     bool soft = false; // true: versions are shown (from last time), the note only informs
 
+    // Why (2026-12-08, same bug, Collector 1.3): without an answer, Collector shows the versions it saw last time
+    // with a calm gray note and the reason (limit with the time it ends / no connection / error). Red only when
+    // nothing is known at all.
     if (answered > 0) {
         saveCache(found); // for the next time GitHub doesn't answer
     } else {
@@ -497,6 +510,7 @@ static Release checkedRelease(const juce::String& tag, const juce::String& page,
 }
 
 // Asks GitHub's API for a tool's newest release (betas included, like the update notes in the tools).
+// Why betas too (2026-11-29, Q 1.0 concept): the online installer always installs each tool's latest GitHub release.
 Release Catalog::fetchRelease(const ToolDef& t, int& status) {
     juce::String body;
     status = 0;

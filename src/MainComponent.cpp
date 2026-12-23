@@ -107,6 +107,7 @@ MainComponent::MainComponent(bool off) : offline(off) {
     setOpaque(true);
 
     // picked formats and extras from last time (first start: all formats)
+    // (2026-11-29, Q 1.0 concept: the formats are picked once for all plug-ins, not per tool.)
     const juce::String f = settings().getValue("formats", "vst3,au,clap");
     for (auto& x : juce::StringArray::fromTokens(f, ",", ""))
         if (x.isNotEmpty())
@@ -171,6 +172,7 @@ MainComponent::MainComponent(bool off) : offline(off) {
         }
 
         // every step that didn't work goes into the log as a serious problem: "Ahh! 1.5.5: download failed: ..."
+        // (2026-12-14, Bernd's wish, Collector 1.6: app errors should light up a log that can be sent to support.)
         for (auto& [id, s] : runStatus) {
             if (s.phase != ItemStatus::failed)
                 continue;
@@ -245,6 +247,7 @@ void MainComponent::catalogChanged() {
     snap = catalog->snapshot();
 
     // GitHub doesn't answer: a quiet note in the log (it fixes itself, so no dot)
+    // (2026-12-14, Bernd, Collector 1.6: small things like no connection or GitHub's limit go into the log quietly.)
     if (snap.problem.isNotEmpty() && snap.problem != lastProblem)
         ErrorLog::get().add(ErrorLog::note, snap.problem);
     lastProblem = snap.problem;
@@ -281,6 +284,8 @@ void MainComponent::detect() {
 
 // Nothing is ticked by itself: when Collector opens, no tool is picked. The colors of the tiles (green = installed,
 // red = update) show what could be done; the user ticks what they want. A ticked row stays ticked through a refresh.
+// Why (2026-12-14, Bernd's wish, Collector 1.7, PR #2): "nothing should be selected when the app opens". Until 1.6
+// every tool that was missing or had an update was ticked by itself.
 void MainComponent::recomputeDefaults() {
     for (auto& t : snap.tools)
         if (!touched.count(t.id))
@@ -317,6 +322,8 @@ juce::StringArray MainComponent::formatsHere() const {
 }
 
 // The extras worth showing: "remove the old Roomservice" only when one is there, a tool's extra only when the tool is.
+// (2026-11-29, Q 1.0 concept: the Roomservice line is shown only when an old Roomservice is found. Roomservice is
+// the old name of Ahh!.)
 std::vector<const ExtraDef*> MainComponent::shownExtras() const {
     std::vector<const ExtraDef*> r;
     for (auto& x : snap.extras) {
@@ -736,6 +743,9 @@ void MainComponent::paintFooter(juce::Graphics& g, juce::Rectangle<int> r) {
 
     // "Log" at the very left, only when the log has something in it. After a serious problem the user hasn't looked
     // at: a red dot and red text (the dot blinks for a few seconds, then stays still). Otherwise quiet gray text.
+    // Why here (2026-12-14, Bernd's wish, Collector 1.6): he asked for a log that blinks "bottom left next to the
+    // logo". The dmajorsound logo sits top right in Collector, so it went to the very left of the footer, before the
+    // version - agreed with Bernd before it was built.
     float vx = (float)PAD; // where the version text starts
     juce::Rectangle<int> logHit;
     const auto& elog = ErrorLog::get();
@@ -778,6 +788,7 @@ void MainComponent::paintFooter(juce::Graphics& g, juce::Rectangle<int> r) {
                juce::Justification::centredLeft, false);
 
     // dmajorsound.com at the right edge (the logo sits in the header, top right - only once)
+    // (2026-11-30, commit a95837d: logo only in the header, not in the footer.)
     const float lx = (float)(W - PAD) + 10.0f;
     g.setColour(hoverKind == site ? p.ink : p.sub);
     const float sw = juce::GlyphArrangement::getStringWidth(L.sans(11.5f), "dmajorsound.com");
@@ -840,7 +851,7 @@ void MainComponent::paintFooter(juce::Graphics& g, juce::Rectangle<int> r) {
         rightGroup = dot.getX();
     }
 
-    juce::ignoreUnused(rightGroup); // ("Dedicated to sound." moved to the window's title bar)
+    juce::ignoreUnused(rightGroup); // ("Dedicated to sound." moved to the window's title bar, 2026-11-30, 05cc7a1)
 }
 
 // The whole window, top to bottom - in the same steps as layout().
@@ -907,6 +918,8 @@ void MainComponent::paint(juce::Graphics& g) {
 
         const auto f = L.sans(11.5f, 700);
         // (without any answer from GitHub, only what is installed can be told)
+        // (2026-12-08, bug "No answer from GitHub", Collector 1.3: no "up to date" claims and no update counts
+        // without an answer from GitHub.)
         bool anyKnown = false;
         for (auto& [id, r] : snap.releases)
             anyKnown = anyKnown || r.state == 1;
@@ -1477,6 +1490,8 @@ Plan MainComponent::makePlan(const ToolDef* uninstallOnly) const {
 
         // old files are cleared away only by the version that no longer has them ("since" in remove_old): an older
         // release (Alfred 0.54 still uses its Restore/Sidon models) keeps them
+        // Why (2026-12-13): built while Alfred 0.55 was not online yet, so a Collector 1.5 that installs 0.54 can never
+        // delete models 0.54 still needs.
         if (it.tool.os.oldSince.isNotEmpty() && newer(it.tool.os.oldSince, it.release.tag)) {
             it.tool.os.oldFolder.clear();
             it.tool.os.oldFiles.clear();
@@ -1574,6 +1589,8 @@ void MainComponent::startUninstall(const ToolDef& t) {
 //
 //  Shown under the header as soon as Collector knows there's a newer Collector - big and friendly, not just the small
 //  footer note. "Later" hides it until Collector starts again; it is also hidden while a run goes on.
+//
+//  (2026-11-30, commit 1a97fd3: "Big, friendly update message for Q itself at start", on top of the footer note.)
 // ---------------------------------------------------------------------------------------------------------------------
 
 bool MainComponent::showBanner() const {
@@ -1591,6 +1608,7 @@ void MainComponent::paintBanner(juce::Graphics& g, juce::Rectangle<int> r) {
     const auto box = r.toFloat();
 
     // light: white with a blue frame (no tinted surfaces); dark: a little lighter than the window
+    // (Bernd's look rule: light mode is white - never gray or beige surfaces.)
     if (L.isDark()) {
         g.setColour(p.accent.withAlpha(0.12f));
         g.fillRoundedRectangle(box, 12.0f);
@@ -1676,6 +1694,8 @@ void MainComponent::paintBanner(juce::Graphics& g, juce::Rectangle<int> r) {
 
 // The log dot blinks only for a few seconds after a serious problem, and not while installing - it should be seen,
 // but not distract from the work.
+// Why (2026-12-14, Bernd, Collector 1.6): it blinks only for serious problems (failed install or own update, a crash
+// last time) and "should not distract". 8 seconds was in the preview he said OK to.
 bool MainComponent::logBlinking() const {
     const auto& elog = ErrorLog::get();
     if (!elog.hasUnseen() || mode == running)

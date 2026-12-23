@@ -310,6 +310,8 @@ static bool writeChoices(const PlanItem& item, const juce::File& f) {
 // The lines that clear away a tool's old files ("remove_old" in tools.json) after its installer ran without an error.
 // Each file is looked at on its own and removed only when it is still there: the tool's installer may have done it.
 // A package receipt is forgotten only when macOS still knows it. Every step writes a line to the log.
+// Why (2026-12-13, Bernd's decision for Alfred 0.55, see OsDef in Catalog.h): the receipts are forgotten too, or
+// macOS would still list Restore and Sidon as installed.
 static juce::String macRemoveOld(const PlanItem& item) {
     const OsDef& os = item.tool.os;
     if (item.uninstall || os.oldFolder.isEmpty())
@@ -338,6 +340,9 @@ juce::String macInstallScript(const std::vector<PlanItem*>& items, const juce::A
                               const juce::File& dir, const juce::File& status, const juce::File& log) {
     // The script is written out step by step, one block per tool: mount its disk image, run the package, unmount,
     // and write one line to the status file Collector reads. No functions, no loops - plain and easy to check.
+    // Why (2026-11-30, bug: the Mac install did nothing, commit 05cc7a1): the first script had Windows line endings
+    // and /bin/sh refused it. Since then it is written step by step per tool, and the Linux test q_script_test
+    // checks its syntax and does a dry run before anything goes out.
 
     juce::String sh;
 
@@ -407,6 +412,8 @@ juce::String macInstallScript(const std::vector<PlanItem*>& items, const juce::A
 
 // ---------------------------------------------------------------------------------------------------------------------
 //  macOS: one script, one password
+//
+//  Why (2026-11-29, Q 1.0 concept): one password dialog for all picked tools, not one per installer.
 // ---------------------------------------------------------------------------------------------------------------------
 
 bool Runner::installAll(const std::vector<PlanItem*>& items, const juce::File& dir) {
@@ -497,6 +504,8 @@ bool Runner::installAll(const std::vector<PlanItem*>& items, const juce::File& d
 //
 //  Those that need administrator rights run in one elevated copy of Collector (one UAC prompt); those that don't
 //  (OLAAF) are run by Collector itself.
+//
+//  Why (2026-11-29, Q 1.0 concept): one UAC prompt for all picked tools, the same idea as the one password on the Mac.
 // ---------------------------------------------------------------------------------------------------------------------
 
 // The Inno Setup arguments for one tool: quiet (unless it must show its own pages), only the picked components.
@@ -717,6 +726,7 @@ int Runner::runElevatedJobs(const juce::File& jobFile) {
 
                 // after a good setup: the old files it no longer has, only those still there (the setup may have
                 // removed them itself). Checked again here: only dmajorsound's folders, plain file names.
+                // (2026-12-13, Bernd's decision for Alfred 0.55 - see OsDef in Catalog.h.)
                 const juce::String oldFolder = job["old_folder"].toString();
                 if (rc == 0 && oldFilesFolder(oldFolder))
                     if (auto* names = job["old_files"].getArray())
@@ -785,6 +795,9 @@ int Runner::runElevatedJobs(const juce::File&) {
 
 // ---------------------------------------------------------------------------------------------------------------------
 //  The manual links: a folder "dmajorsound Manuals" on the Desktop with one web link per tool
+//
+//  (2026-11-29, Q 1.0 concept: one of the extras.) It stays ticked by default: asked on 2026-12-14 (Collector 1.7,
+//  "nothing ticked at start"), Bernd left it that way. It only acts when something is installed.
 // ---------------------------------------------------------------------------------------------------------------------
 
 void Runner::writeManualLinks() {

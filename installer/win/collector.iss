@@ -18,6 +18,7 @@ AppPublisher=dmajorsound
 AppPublisherURL=https://dmajorsound.com
 DefaultDirName={autopf}\dmajorsound\Collector
 ; (same AppId as Q 1.0: Collector replaces Q - in its own folder, Q's files and shortcuts are removed below)
+; (2026-11-30, rename Q -> Collector, commit a55d566: people who had Q get Collector instead of a second app)
 UsePreviousAppDir=no
 DisableDirPage=yes
 DisableProgramGroupPage=yes

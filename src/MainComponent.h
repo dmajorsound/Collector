@@ -85,7 +85,7 @@ private:
     void darkModeSettingChanged() override { repaint(); }
     void catalogChanged();    // new tool list or versions from GitHub
     void detect();            // which tools are installed (background thread)
-    void recomputeDefaults(); // tick the rows that need an install or update
+    void recomputeDefaults(); // untick the rows the user hasn't touched (nothing is ticked by itself since 1.7)
 
     // ---- layout and hits ----
     int layout();    // fills "hits", returns the window height
@@ -108,6 +108,8 @@ private:
 
     // How a tool's tile is marked: green when it is installed and up to date, red when an update is out, plain when
     // it is not on this computer (or nothing is known yet).
+    // Why (2026-12-14, Bernd's wish, Collector 1.7, PR #2): installed tools looked gray like the others; they should
+    // be green (text and frame), and a tool with an update red.
     enum class Mark { plain, installed, update };
     Mark markOf(const ToolDef& t) const;
 
