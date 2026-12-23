@@ -7,10 +7,11 @@ straight from each tool's GitHub release. One small app for macOS and Windows, i
 
 1. On start Collector reads **`tools.json`** from this repository (main branch). A tool added there shows up in every copy of
    Collector, no new Collector version needed. If GitHub can't be reached, Collector uses the copy built into it.
-2. For every tool Collector asks GitHub for the newest release (betas included) and picks this system's installer:
+2. For every tool Collector reads the newest release (betas included) from the version list (dmajorsound.com, else the
+   `versions` branch, else GitHub's API) and picks this system's installer:
    `…mac.dmg` on macOS, `…win64.exe` on Windows, never an uninstaller.
 3. Collector looks what's installed (macOS: package receipts and the plug-in files; Windows: the Inno Setup uninstall entry and
-   the files) and ticks what's missing or older.
+   the files) and marks it: green is up to date, red has an update. Nothing is ticked by itself.
 4. **Install** downloads the picked installers and runs them one after the other, silently, with only the picked
    formats and extras:
    - macOS: one script runs `installer -pkg "Install <Tool>.pkg" -applyChoiceChangesXML …` for every tool, started with

@@ -5,6 +5,7 @@
 #include "LogView.h"
 #include "ErrorLog.h"
 #include "Look.h"
+#include "Util.h"
 
 namespace q {
 
@@ -110,9 +111,11 @@ juce::Rectangle<int> LogView::buttonBox(Btn b) const {
             return { getWidth() - LPAD - 160 - 10 - 118, y, 118, BTN_H };
         case mailBtn:
             return { getWidth() - LPAD - 160, y, 160, BTN_H };
-        default:
-            return {};
+        case none:
+            break;
     }
+
+    return {};
 }
 
 LogView::Btn LogView::buttonAt(juce::Point<int> pt) const {
@@ -150,26 +153,9 @@ void LogView::paint(juce::Graphics& g) {
     }
 
     // ---- the buttons: Email Support filled blue, the others an outline ----
-    for (auto b : { clearBtn, saveBtn, mailBtn }) {
-        const auto r = buttonBox(b).toFloat();
-        const bool over = hover == b;
-
-        if (b == mailBtn) {
-            g.setColour(p.accent.withMultipliedAlpha(over ? 0.88f : 1.0f));
-            g.fillRoundedRectangle(r, 8.0f);
-            g.setColour(juce::Colours::white);
-        } else {
-            g.setColour(over ? p.sub : p.line);
-            g.drawRoundedRectangle(r.reduced(0.6f), 8.0f, 1.2f);
-            g.setColour(p.ink);
-        }
-
-        const juce::String label = b == clearBtn  ? juce::String("Clear")
-                                   : b == saveBtn ? juce::String(juce::CharPointer_UTF8("Save Log\xe2\x80\xa6"))
-                                                  : juce::String("Email Support");
-        g.setFont(L.sans(13.5f, 700));
-        g.drawText(label, buttonBox(b), juce::Justification::centred, false);
-    }
+    drawButton(g, buttonBox(clearBtn), "Clear", { false, hover == clearBtn, true, 13.5f });
+    drawButton(g, buttonBox(saveBtn), utf8("Save Log\xe2\x80\xa6"), { false, hover == saveBtn, true, 13.5f });
+    drawButton(g, buttonBox(mailBtn), "Email Support", { true, hover == mailBtn, true, 13.5f });
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -206,7 +192,7 @@ void LogView::mouseUp(const juce::MouseEvent& e) {
         case mailBtn:
             emailSupport();
             break;
-        default:
+        case none:
             break;
     }
 }

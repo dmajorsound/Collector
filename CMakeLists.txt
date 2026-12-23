@@ -37,9 +37,13 @@ juce_add_binary_data(QData NAMESPACE QData HEADER_NAME QData.h
     resources/icons/ahh.png resources/icons/alfred.png resources/icons/binocular.png resources/icons/olaaf.png
     tools.json)
 
-set(Q_SOURCES src/Main.cpp src/MainComponent.cpp src/Look.cpp src/Catalog.cpp src/Net.cpp src/Installed.cpp
-              src/Runner.cpp src/SelfUpdate.cpp src/Util.cpp src/ErrorLog.cpp src/LogView.cpp)
-target_sources(Collector PRIVATE ${Q_SOURCES})
+# The source files, each named once: the work (network, installing - no window), and the window on top of it. The tests
+# below build from the same lists.
+set(Q_NET src/Net.cpp src/Util.cpp)
+set(Q_WORK ${Q_NET} src/Catalog.cpp src/Installed.cpp src/Runner.cpp src/ErrorLog.cpp)
+set(Q_WINDOW ${Q_WORK} src/Detector.cpp src/Model.cpp src/SelfUpdate.cpp src/Look.cpp src/LogView.cpp
+             src/MainComponent.cpp src/MainPaint.cpp)
+target_sources(Collector PRIVATE src/Main.cpp ${Q_WINDOW})
 target_include_directories(Collector PRIVATE src)
 target_compile_definitions(Collector PRIVATE
   Q_VERSION_SHOWN="${Q_VERSION_SHOWN}" Q_VERSION_FULL="${PROJECT_VERSION}"
@@ -57,7 +61,7 @@ endif()
 
 # The build's self-test: downloads an installer that is already released, with exactly Collector's download code.
 juce_add_console_app(q_download_test PRODUCT_NAME "q_download_test")
-target_sources(q_download_test PRIVATE tests/download_test.cpp src/Net.cpp src/Util.cpp)
+target_sources(q_download_test PRIVATE tests/download_test.cpp ${Q_NET})
 target_include_directories(q_download_test PRIVATE src)
 target_compile_definitions(q_download_test PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 Q_VERSION_FULL="0.0.0")
 target_link_libraries(q_download_test PRIVATE juce::juce_core juce::juce_data_structures
@@ -66,8 +70,7 @@ target_link_libraries(q_download_test PRIVATE juce::juce_core juce::juce_data_st
 # Linux only (not shipped): draws Collector's window into PNG files, for checking the layout without a Mac or a PC.
 if(UNIX AND NOT APPLE)
   juce_add_console_app(q_snapshot PRODUCT_NAME "q_snapshot")
-  target_sources(q_snapshot PRIVATE tests/snapshot.cpp src/MainComponent.cpp src/Look.cpp src/Catalog.cpp src/Net.cpp
-                 src/Installed.cpp src/Runner.cpp src/SelfUpdate.cpp src/Util.cpp src/ErrorLog.cpp src/LogView.cpp)
+  target_sources(q_snapshot PRIVATE tests/snapshot.cpp ${Q_WINDOW})
   target_include_directories(q_snapshot PRIVATE src)
   target_compile_definitions(q_snapshot PRIVATE
     Q_VERSION_SHOWN="${Q_VERSION_SHOWN}" Q_VERSION_FULL="${PROJECT_VERSION}" JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0
@@ -76,7 +79,7 @@ if(UNIX AND NOT APPLE)
 
   # checks the macOS install script (syntax and a dry run with stand-ins), see tests/script_test.cpp
   juce_add_console_app(q_script_test PRODUCT_NAME "q_script_test")
-  target_sources(q_script_test PRIVATE tests/script_test.cpp src/Runner.cpp src/Catalog.cpp src/Net.cpp src/Installed.cpp src/Util.cpp src/ErrorLog.cpp)
+  target_sources(q_script_test PRIVATE tests/script_test.cpp ${Q_WORK})
   target_include_directories(q_script_test PRIVATE src)
   target_compile_definitions(q_script_test PRIVATE Q_VERSION_FULL="0.0.0" JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0
     JUCE_USE_XRANDR=0 JUCE_USE_XINERAMA=0 JUCE_USE_XCURSOR=0 JUCE_USE_XINPUT=0)

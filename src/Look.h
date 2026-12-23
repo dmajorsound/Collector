@@ -59,6 +59,23 @@ private:
     juce::Image logoLight, logoDark;
 };
 
+// The width of a text on one line, in pixels.
+float textWidth(const juce::Font& font, const juce::String& text);
+
+// The things every window of Collector draws the same way, in the colors of the current look.
+void drawCheckbox(juce::Graphics& g, juce::Rectangle<float> r, bool on, bool enabled);
+void drawProgressBar(juce::Graphics& g, juce::Rectangle<float> r, double amount, juce::Colour c); // amount: 0..1
+void drawDot(juce::Graphics& g, float x, float y); // the light red dot (update note, log), top left corner
+
+// A button: filled blue, or only an outline (for what isn't the main thing to do).
+struct ButtonStyle {
+    bool filled = true;
+    bool hover = false;
+    bool enabled = true;
+    float fontSize = 14.0f;
+};
+void drawButton(juce::Graphics& g, juce::Rectangle<int> r, const juce::String& label, const ButtonStyle& style);
+
 // Small drawings for marks the fonts don't have (drawn, so they look the same on every computer).
 void drawCheck(juce::Graphics& g, juce::Rectangle<float> r, juce::Colour c, float thickness); // a check mark
 void drawArrowRight(juce::Graphics& g, juce::Rectangle<float> r, juce::Colour c);             // ->

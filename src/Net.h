@@ -12,7 +12,6 @@
 
 #include <juce_core/juce_core.h>
 
-#include <atomic>
 #include <functional>
 
 namespace q {
@@ -30,7 +29,7 @@ bool httpGet(const juce::String& url, juce::String& body, int& status, int timeo
 
 // Downloads url into target. The file is first written as "<target>.part" and renamed only when all of it arrived
 // (exactly as long as the server said). Gives up when nothing arrives for 30 seconds.
-//   progress: 0..1, or -1 while the size is unknown
+//   progress: 0..1, or -1 while the size is unknown; called only when it moved on by a whole percent
 //   error:    a short reason for the user ("no connection", "the server answered 404", ...)
 bool download(const juce::String& url, const juce::File& target, const std::function<void(double)>& progress,
               const Cancelled& cancelled, juce::String& error);

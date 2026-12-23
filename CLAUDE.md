@@ -18,12 +18,19 @@ releases. One JUCE app for macOS (Universal) and Windows. Concept and all decisi
   Name the date and the occasion (wish, bug, PR), e.g. `// Why (2026-12-14, Bernd's wish, Collector 1.7, PR #2): ...`.
   When you change code, update its reason comments - never delete them. Code without a reason: add what notes,
   the concept, commits and PRs tell; never invent a reason.
+- **Clean code, always** (Bernd, 2026-12-23: "pay attention to this in general when coding"): clean, sensible
+  object-oriented and structured code, easy to read; one job per class and file; nothing obsolete (unused lines,
+  variables, assignments) and nothing written twice; look for simplifications and speed on the way. A clean-up doesn't
+  change what the app does or looks like - compare the pictures before and after; name every bug fixed on the way.
 - Changes to the tools themselves (Ahh!, Alfred, …) belong in their own chats/repos, not here.
 
 ## Layout
 - `src/` app: `Catalog` (tools.json + versions), `Installed` (what's on the computer), `Runner` (downloads and
-  installs; macOS script, Windows elevated helper), `SelfUpdate`, `MainComponent` (the window, all drawn by hand),
-  `Look` (colors/fonts), `Net`, `Util`. Namespace `q` and some `Q_` names are left from the old name Q.
+  installs; macOS script, Windows elevated helper), `Detector` (looks at the computer in the background),
+  `SelfUpdate`, `Model` (what is known and picked, the plan for the Runner - no drawing), `MainComponent` (the window:
+  workers, layout, mouse), `MainPaint` (draws it), `MainSizes` (its sizes), `Look` (colors, fonts, buttons, bars),
+  `LogView` + `ErrorLog` (the problem log), `Net`, `Util`. New source files go into the lists in CMakeLists.txt
+  (`Q_WORK` without a window, `Q_WINDOW` with). Namespace `q` and some `Q_` names are left from the old name Q.
 - `tools.json` – the tool list Collector reads from `main` on every start (no new build needed for a new tool).
 - `.github/workflows/build.yml` – builds, self-test, release. `versions.yml` + `tools/make_versions.py` – writes
   `versions.json` to the branch `versions` every 15 min (avoids GitHub's 60-requests/hour limit).
@@ -47,7 +54,9 @@ JUCE: commit d60b7a78030661574a615b586d9325ba7a7fa7dd (same as Ahh!). Real Mac/W
 5. Post the download links.
 
 ## Gotchas
+- `MainComponent::layout()` alone decides where things are. After a change that moves or shows something call
+  `relayout()`, not only `repaint()`.
 - JUCE `File::replaceWithText` writes `\r\n` by default – pass `"\n"` for anything a Unix shell or plist reads.
-- String literals with non-ASCII must be `juce::String(juce::CharPointer_UTF8("..."))`; the fonts have no arrows
+- String literals with non-ASCII must be `utf8("...")` (Util.h); the fonts have no arrows
   or check marks – those are drawn (`Look.cpp`).
 - Windows: works on a real PC (Bernd, 2026-12-10), another test to come. The Linux build here is never shipped.

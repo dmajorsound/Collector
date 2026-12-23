@@ -1,4 +1,3 @@
-#pragma once
 // =====================================================================================================================
 //  MainComponent.h - Collector's one window
 //
@@ -12,15 +11,24 @@
 //    footer        the "Log" note (after problems), version, "developed with AI assistance", Collector's own update
 //                  note, dmajorsound.com
 //
-//  Everything is drawn by hand (no stock widgets), so it looks the same on macOS and Windows. Clicks are found through
-//  a list of "hits": layout() writes down where every clickable thing is, the mouse functions look it up.
+//  Everything is drawn by hand (no stock widgets), so it looks the same on macOS and Windows.
+//
+//  Who does what:
+//    Model               what is known and picked - no drawing
+//    MainComponent.cpp   connects the workers (Catalog, Detector, Runner, SelfUpdate) with the Model, works out where
+//                        everything is (layout), reacts to the mouse
+//    MainPaint.cpp       draws it
+//  layout() is the only place that decides where things are: it fills "places" (where each section starts) and "hits"
+//  (every clickable area). Painting and the mouse only read them.
+//  Why (2026-12-23, Bernd's wish: clean, readable code): before, paint() counted down the window a second time and moved
+//  the clickable areas of the footer while drawing.
 // =====================================================================================================================
 
-#include "Catalog.h"
-#include "Installed.h"
-#include "Runner.h"
+#pragma once
+
+#include "Detector.h"
+#include "Model.h"
 #include "SelfUpdate.h"
-#include <set>
 
 namespace q {
 
@@ -31,7 +39,6 @@ public:
     ~MainComponent() override;
 
     void paint(juce::Graphics& g) override;
-    void resized() override {}
 
     void mouseMove(const juce::MouseEvent& e) override;
     void mouseExit(const juce::MouseEvent& e) override;
@@ -44,11 +51,6 @@ public:
     // the new Collector is starting: the app should quit
     std::function<void()> onQuitForUpdate;
 
-    // (the Linux snapshot test: shows a made-up state without asking GitHub)
-    void setTestState(const Catalog::Snapshot& s, const std::map<juce::String, InstalledInfo>& inst, int mode,
-                      const std::map<juce::String, ItemStatus>& run, const juce::String& runLine);
-
-private:
     // ---- what the window is doing ----
     enum Mode {
         picking, // the user picks tools, formats, extras
@@ -56,6 +58,11 @@ private:
         finished // done - the rows show the result until "Done" is clicked
     };
 
+    // (the Linux snapshot test: shows a made-up state without asking GitHub)
+    void setTestState(const Catalog::Snapshot& s, const std::map<juce::String, InstalledInfo>& inst, Mode m,
+                      const std::map<juce::String, ItemStatus>& run, const juce::String& line);
+
+private:
     // ---- the clickable things ----
     enum Kind {
         none,
@@ -80,77 +87,95 @@ private:
         int index;
     };
 
+    // Where each section of the window starts (y). -1: not shown right now.
+    struct Places {
+        int banner = -1;  // the big update message
+        int tools = -1;   // the title "Tools"; the rows follow below it
+        int problem = -1; // the note when GitHub doesn't answer
+        int formats = -1; // the title "Plug-in formats"
+        int extras = -1;  // the title "Extras"
+        int runNote = -1; // the line while installing and after
+        int action = -1;  // the action bar
+        int footer = -1;
+
+        // the footer's texts (x), from left to right
+        float version = 0;
+        float selfNote = 0;
+        float siteText = 0;
+
+        int rowTop(int i) const;
+    };
+
     // ---- reacting to the background work ----
-    void timerCallback() override; // blinking note, moving progress bars
+    void timerCallback() override; // blinking dots, the busy bars
     void darkModeSettingChanged() override { repaint(); }
     void catalogChanged();    // new tool list or versions from GitHub
+    void selfUpdateChanged(); // Collector's own update moved on
+    void runFinished();       // the Runner is through
     void detect();            // which tools are installed (background thread)
-    void recomputeDefaults(); // untick the rows the user hasn't touched (nothing is ticked by itself since 1.7)
+    void detected(const FoundTools& found);
 
     // ---- layout and hits ----
-    int layout();    // fills "hits", returns the window height
+    int layout(); // fills "places" and "hits", returns the window height
+    void layoutBanner(int y);
+    void layoutFooter(int y);
     void relayout(); // layout() + size + repaint
+    void repaintFooter();
     const Hit* hitAt(juce::Point<int> p) const;
-    juce::String hintFor(const Hit& h) const; // the hint text in the action bar
+    const Hit* findHit(Kind k, int index = 0) const; // nullptr: not in the window right now
+    juce::String hintFor(const Hit& h) const;        // the hint text in the action bar
 
-    // ---- what a row shows ----
+    // ---- what is shown ----
     struct RowState {
-        juce::String top;    // the newest version ("1.4.0")
         juce::String status; // "Up to date", "Update", "Not installed", "Downloading ... 40%", ...
         juce::Colour statusColour;
-        bool dot = false;        // red dot before the status (an update is out)
-        bool arrow = false;      // "Update a -> b" with a drawn arrow
         bool check = false;      // a check mark before the status
-        juce::String from, to;   // the versions of "Update a -> b"
+        juce::String from, to;   // an update is out: "Update <from> -> <to>", with a red dot and a drawn arrow
         bool selectable = false; // the checkbox can be used
     };
-    RowState rowState(int i) const;
-
-    // How a tool's tile is marked: green when it is installed and up to date, red when an update is out, plain when
-    // it is not on this computer (or nothing is known yet).
-    // Why (2026-12-14, Bernd's wish, Collector 1.7, PR #2): installed tools looked gray like the others; they should
-    // be green (text and frame), and a tool with an update red.
-    enum class Mark { plain, installed, update };
-    Mark markOf(const ToolDef& t) const;
-
-    bool actionable(const ToolDef& t) const;          // has an installer for this system
-    juce::StringArray formatsHere() const;            // the formats this system knows
-    std::vector<const ExtraDef*> shownExtras() const; // the extras that make sense right now
-    int pickedCount() const;                          // how many tools are ticked
-    juce::int64 pickedBytes() const;                  // how much they are to download
+    RowState rowState(const ToolDef& t) const;
+    RowState runRowState(const ToolDef& t) const;
+    const ItemStatus* runStatusOf(const ToolDef& t) const; // nullptr: not part of this run
+    juce::String installedText(const ToolDef& t) const;    // "Installed 1.3.5 · VST3, AU"
+    juce::String extraTitle(const ExtraDef& x) const;
+    juce::String actionText() const;   // the line left of the button
+    juce::String selfNoteText() const; // Collector's own update note in the footer (empty: none)
+    bool logBlinking() const;          // is the log dot blinking right now (only shortly after a serious problem)?
+    bool showBanner() const;           // is the big update message shown?
 
     // ---- actions ----
-    Plan makePlan(const ToolDef* uninstallOnly = nullptr) const; // what the Runner should do
-    void startInstall();
-    void startUninstall(const ToolDef& t);
-    void toggleRow(int i);
-    void toggleExtra(const ExtraDef& x);
-    void showRowMenu(int i);                   // right-click on a row
+    void clicked(const Hit& h);
+    void startRun(const Plan& plan);
+    void switchLook();
+    void refreshAll();
+    void backToPicking();
+    void showRowMenu(const ToolDef& t);
+    void showUpdateMenu(juce::Rectangle<int> note);
+    void askUninstall(const ToolDef& t);
     void openUrl(const juce::String& u) const; // only our own addresses
 
-    // ---- drawing ----
-    void paintRow(juce::Graphics& g, int i, juce::Rectangle<int> r);
-    void paintCheckbox(juce::Graphics& g, juce::Rectangle<float> r, bool on, bool enabled);
-    void paintFooter(juce::Graphics& g, juce::Rectangle<int> r);
-    bool logBlinking() const; // is the log dot blinking right now (only shortly after a serious problem)?
-    bool showBanner() const;  // is the big update message shown?
-    void paintBanner(juce::Graphics& g, juce::Rectangle<int> r);
+    // ---- drawing (MainPaint.cpp) ----
+    bool isHovered(Kind k, int index = 0) const { return hoverKind == k && hoverIndex == index; }
+    void paintHeader(juce::Graphics& g);
+    void paintBanner(juce::Graphics& g, int y);
+    void paintSectionTitle(juce::Graphics& g, const juce::String& title, int y);
+    void paintOverview(juce::Graphics& g, int y);
+    void paintRow(juce::Graphics& g, int i);
+    void paintRowStatus(juce::Graphics& g, const RowState& s, int y);
+    void paintRowBar(juce::Graphics& g, const ItemStatus& status, juce::Rectangle<float> column);
+    void paintProblem(juce::Graphics& g, int y);
+    void paintFormats(juce::Graphics& g, int y);
+    void paintExtras(juce::Graphics& g, int y);
+    void paintRunNote(juce::Graphics& g, int y);
+    void paintActionBar(juce::Graphics& g, int y);
+    void paintFooter(juce::Graphics& g, int y);
 
     // ---- the state ----
-    bool offline;
-    Catalog::Snapshot snap;                          // tool list, versions, icons (from Catalog)
-    std::map<juce::String, InstalledInfo> installed; // what is on this computer
-    juce::Array<juce::File> oldRoomservice;          // files of the old Roomservice, if any
-    bool detecting = true;                           // still looking at the computer
-
-    std::map<juce::String, bool> ticked;   // tool id -> picked
-    std::set<juce::String> touched;        // rows the user changed (a refresh keeps them)
-    std::set<juce::String> formats;        // picked formats
-    std::map<juce::String, bool> extrasOn; // extra id -> picked
+    const bool offline;
+    Model model; // tools, versions, what is installed, what is picked
 
     Mode mode = picking;
-    std::vector<juce::String> runOrder;           // the tools of the current run, in order
-    std::map<juce::String, ItemStatus> runStatus; // their status (from the Runner)
+    std::map<juce::String, ItemStatus> runStatus; // the steps of the current run (from the Runner)
     juce::String runLine;                         // "2 of 3 · Binocular 1.4.0"
     juce::String doneLine;                        // what the run came to
     bool testMode = false;
@@ -158,11 +183,12 @@ private:
     bool selfFailLogged = false;  // Collector's own failed update is in the log already
     juce::String lastProblem;     // the last "GitHub doesn't answer" note in the log (to write each one once)
 
-    // ---- the mouse ----
+    // ---- where things are, and the mouse ----
+    Places places;
     std::vector<Hit> hits;
     int hoverIndex = -1;
     Kind hoverKind = none;
-    bool blinkOn = true; // the update note's dot
+    bool blinkOn = true; // the blinking dots in the footer
     int blinkTicks = 0;
     bool logWasBlinking = false; // (to draw the log dot still once its blinking ends)
 
@@ -170,9 +196,15 @@ private:
     std::unique_ptr<Catalog> catalog; // asks GitHub
     Runner runner;                    // downloads and installs
     std::unique_ptr<SelfUpdate> self; // Collector's own update
-    std::unique_ptr<juce::Thread> detector;
+    std::unique_ptr<Detector> detector;
 
     JUCE_DECLARE_WEAK_REFERENCEABLE(MainComponent)
 };
+
+// A tool's version as shown: "1.4.0", "0.52 beta" - or a dash when there is none.
+juce::String versionText(const juce::String& v);
+
+// A format's name on its chip: "vst3" -> "VST3".
+juce::String formatLabel(const juce::String& format);
 
 } // namespace q

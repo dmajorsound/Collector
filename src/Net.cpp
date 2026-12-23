@@ -11,6 +11,8 @@
 #include "Net.h"
 #include "Util.h"
 
+#include <atomic>
+
 namespace q {
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -30,6 +32,10 @@ juce::int64 githubLimitEnds() {
 // Every request says who is asking - GitHub refuses requests without a "User-Agent".
 static juce::String userAgent() {
     return "User-Agent: Collector/" Q_VERSION_FULL " (dmajorsound)\r\n";
+}
+
+static bool isCancelled(const Cancelled& cancelled) {
+    return cancelled && cancelled();
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -71,7 +77,7 @@ bool httpGetData(const juce::String& url, juce::MemoryBlock& data, int& status, 
     const double giveUpAt = juce::Time::getMillisecondCounterHiRes() + timeoutMs * 2.0;
 
     while (!in.isExhausted() && (int)out.getDataSize() < maxBytes) {
-        if (cancelled && cancelled())
+        if (isCancelled(cancelled))
             return false;
 
         char buffer[8192];
@@ -111,10 +117,78 @@ bool httpGet(const juce::String& url, juce::String& body, int& status, int timeo
 //  as many bytes as the server announced. So a broken download never looks like a finished one.
 // ---------------------------------------------------------------------------------------------------------------------
 
+// Reads what the server sends into the file "part". True when all of it arrived.
+static bool receive(const juce::String& url, const juce::File& part, const std::function<void(double)>& progress,
+                    const Cancelled& cancelled, juce::String& error) {
+    static constexpr int BLOCK = 0x10000; // 64 KB at a time
+
+    juce::WebInputStream in(juce::URL(url), false);
+    in.withExtraHeaders(userAgent())
+        .withConnectionTimeout(30000) // also: gives up when nothing arrives for 30 s
+        .withNumRedirectsToFollow(5); // GitHub hands the file out from objects.githubusercontent.com
+
+    if (isCancelled(cancelled) || !in.connect(nullptr)) {
+        error = "no connection";
+        return false;
+    }
+
+    if (const int code = in.getStatusCode(); code != 200) {
+        error = "the server answered " + juce::String(code);
+        return false;
+    }
+
+    auto out = part.createOutputStream(BLOCK);
+    if (out == nullptr) {
+        error = "the folder can't be written";
+        return false;
+    }
+
+    const juce::int64 total = in.getTotalLength(); // what the server announced (-1: it didn't say)
+    juce::int64 done = 0;                          // what arrived so far
+    int lastPercent = -2;                          // the progress reported last (-2: none yet)
+    juce::HeapBlock<char> buffer(BLOCK);
+    error = "the connection broke off";
+
+    while (!in.isExhausted() && !in.isError() && !isCancelled(cancelled)) {
+        const int got = in.read(buffer.get(), BLOCK);
+        if (got <= 0)
+            break;
+
+        if (!out->write(buffer.get(), (size_t)got)) {
+            error = "the disk is full or the folder can't be written";
+            return false;
+        }
+
+        done += got;
+
+        // progress 0..1, or -1 while the size is unknown
+        // Why only when it moved by a whole percent (2026-12-23, Bernd's wish: speed up): the window shows whole
+        // percents. Before, every 64 KB drew the window again - for Alfred's 90 MB about 1,400 times instead of 100.
+        const double now = total > 0 ? juce::jlimit(0.0, 1.0, (double)done / (double)total) : -1.0;
+        const int percent = total > 0 ? (int)(now * 100.0) : -1;
+        if (progress && percent != lastPercent) {
+            lastPercent = percent;
+            progress(now);
+        }
+
+        if (total > 0 && done >= total)
+            break;
+    }
+
+    out->flush();
+    out.reset(); // closes the file before its size is checked
+
+    if (in.isError())
+        return false;
+
+    // complete = exactly as long as the server said; without a length: big enough to be an installer and not an
+    // error page
+    return total > 0 ? done == total && part.getSize() == total : done > 100000;
+}
+
 bool download(const juce::String& url, const juce::File& target, const std::function<void(double)>& progress,
               const Cancelled& cancelled, juce::String& error) {
     const juce::File part = target.getSiblingFile(target.getFileName() + ".part");
-    error = "no connection";
 
     if (!trustedUrl(url)) {
         error = "not one of our files";
@@ -128,66 +202,9 @@ bool download(const juce::String& url, const juce::File& target, const std::func
 
     part.deleteFile(); // (a left-over from an earlier, broken try)
 
-    juce::int64 total = -1; // what the server announced (-1: it didn't say)
-    juce::int64 done = 0;   // what arrived so far
-    bool whole = false;
+    const bool whole = receive(url, part, progress, cancelled, error);
 
-    {
-        juce::WebInputStream in(juce::URL(url), false);
-        in.withExtraHeaders(userAgent())
-            .withConnectionTimeout(30000) // also: gives up when nothing arrives for 30 s
-            .withNumRedirectsToFollow(5); // GitHub hands the file out from objects.githubusercontent.com
-
-        if (!(cancelled && cancelled()) && in.connect(nullptr)) {
-            const int code = in.getStatusCode();
-
-            if (code != 200) {
-                error = "the server answered " + juce::String(code);
-            } else if (auto out = part.createOutputStream(0x10000)) {
-                total = in.getTotalLength();
-                juce::HeapBlock<char> buffer(0x10000);
-                error = "the connection broke off";
-
-                while (!in.isExhausted() && !in.isError()) {
-                    if (cancelled && cancelled())
-                        break;
-
-                    const int got = in.read(buffer.get(), 0x10000);
-                    if (got <= 0)
-                        break;
-
-                    if (!out->write(buffer.get(), (size_t)got)) {
-                        error = "the disk is full or the folder can't be written";
-                        done = -1;
-                        break;
-                    }
-
-                    done += got;
-
-                    // progress 0..1, or -1 while the size is unknown
-                    if (progress)
-                        progress(total > 0 ? juce::jlimit(0.0, 1.0, (double)done / (double)total) : -1.0);
-
-                    if (total > 0 && done >= total)
-                        break;
-                }
-
-                out->flush();
-                out.reset(); // closes the file before its size is checked
-
-                // complete = exactly as long as the server said; without a length: big enough to be an installer
-                // and not an error page
-                if (total > 0)
-                    whole = done == total && part.getSize() == total && !in.isError();
-                else
-                    whole = done > 100000 && !in.isError();
-            } else {
-                error = "the folder can't be written";
-            }
-        }
-    }
-
-    if (cancelled && cancelled()) {
+    if (isCancelled(cancelled)) {
         part.deleteFile();
         error = "cancelled";
         return false;

@@ -84,6 +84,63 @@ juce::Font Look::mono(float size) const {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
+//  Checkbox, progress bar, dot, button
+// ---------------------------------------------------------------------------------------------------------------------
+
+float textWidth(const juce::Font& font, const juce::String& text) {
+    return juce::GlyphArrangement::getStringWidth(font, text);
+}
+
+// Filled blue with a white check when on, an outline when off; faded when it can't be used.
+void drawCheckbox(juce::Graphics& g, juce::Rectangle<float> r, bool on, bool enabled) {
+    const auto& p = Look::get().pal();
+    const float alpha = enabled ? 1.0f : 0.35f;
+
+    if (on) {
+        g.setColour(p.accent.withMultipliedAlpha(alpha));
+        g.fillRoundedRectangle(r, 4.5f);
+        drawCheck(g, r.reduced(3.5f), juce::Colours::white.withMultipliedAlpha(alpha), 2.0f);
+    } else {
+        g.setColour(p.sub.withMultipliedAlpha(alpha));
+        g.drawRoundedRectangle(r.reduced(0.75f), 4.5f, 1.5f);
+    }
+}
+
+void drawProgressBar(juce::Graphics& g, juce::Rectangle<float> r, double amount, juce::Colour c) {
+    g.setColour(Look::get().pal().barBg);
+    g.fillRoundedRectangle(r, 3);
+
+    if (amount > 0) {
+        g.setColour(c);
+        g.fillRoundedRectangle(r.withWidth((float)(r.getWidth() * amount)), 3);
+    }
+}
+
+void drawDot(juce::Graphics& g, float x, float y) {
+    g.setColour(Look::get().pal().red);
+    g.fillEllipse(x, y, 7, 7);
+}
+
+void drawButton(juce::Graphics& g, juce::Rectangle<int> r, const juce::String& label, const ButtonStyle& style) {
+    const auto& L = Look::get();
+    const auto& p = L.pal();
+    const auto box = r.toFloat();
+
+    if (style.filled) {
+        g.setColour(p.accent.withMultipliedAlpha(!style.enabled ? 0.35f : style.hover ? 0.88f : 1.0f));
+        g.fillRoundedRectangle(box, 8.0f);
+        g.setColour(juce::Colours::white.withMultipliedAlpha(style.enabled ? 1.0f : 0.8f));
+    } else {
+        g.setColour(style.hover ? p.sub : p.line);
+        g.drawRoundedRectangle(box.reduced(0.6f), 8.0f, 1.2f);
+        g.setColour(p.ink);
+    }
+
+    g.setFont(L.sans(style.fontSize, 700));
+    g.drawText(label, r, juce::Justification::centred, false);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
 //  Small drawings
 // ---------------------------------------------------------------------------------------------------------------------
 

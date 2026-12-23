@@ -19,6 +19,12 @@ struct InstalledInfo {
     juce::StringArray formats; // plug-ins: the formats found ("vst3", "au", "clap")
 };
 
+// What Collector found on this computer (see Detector.h).
+struct FoundTools {
+    std::map<juce::String, InstalledInfo> tools; // by tool id, also the ones that aren't there
+    juce::Array<juce::File> oldRoomservice;      // files of the old Roomservice, if any
+};
+
 // Looks for one tool. On the Mac this runs pkgutil, which takes a moment - call it from a background thread.
 InstalledInfo detectInstalled(const ToolDef& t);
 

@@ -32,7 +32,7 @@ int main(int argc, char** argv) {
     const juce::int64 sizes[] = { 9500000, 90000000, 7000000, 2500000 };
     for (int i = 0; i < (int)s.tools.size() && i < 4; i++) {
         Release r;
-        r.state = 1;
+        r.state = Release::found;
         r.tag = tags[i];
         r.page = "https://github.com/dmajorsound/" + s.tools[(size_t)i].repo + "/releases/tag/" + tags[i];
         r.asset = "https://github.com/dmajorsound/" + s.tools[(size_t)i].repo + "/releases/download/" + tags[i] +
@@ -44,7 +44,6 @@ int main(int argc, char** argv) {
             s.icons[s.tools[(size_t)i].id] = juce::ImageFileFormat::loadFrom(d, (size_t)sz);
     }
     s.loading = false;
-    s.listFromNetwork = true;
     std::map<juce::String, InstalledInfo> inst;
     inst["ahh"] = { true, "1.5.4", { "vst3", "au" } };
     inst["alfred"] = { true, "0.54.0", { "vst3", "au" } };
@@ -56,7 +55,7 @@ int main(int argc, char** argv) {
         const juce::String sfx = dark ? "dark" : "light";
         {
             MainComponent c(true);
-            c.setTestState(s, inst, 0, {}, {});
+            c.setTestState(s, inst, MainComponent::picking, {}, {});
             shot(c, dir.getChildFile("pick_" + sfx + ".png"), 2.0f);
         }
         {
@@ -65,7 +64,8 @@ int main(int argc, char** argv) {
             run["binocular"] = { ItemStatus::downloading, 0.42, {} };
             run["olaaf"] = { ItemStatus::waiting, 0.0, {} };
             MainComponent c(true);
-            c.setTestState(s, inst, 1, run, juce::String(juce::CharPointer_UTF8("2 of 3 \xc2\xb7 Binocular 1.3.1")));
+            c.setTestState(s, inst, MainComponent::running, run,
+                           juce::String(juce::CharPointer_UTF8("2 of 3 \xc2\xb7 Binocular 1.3.1")));
             shot(c, dir.getChildFile("run_" + sfx + ".png"), 2.0f);
         }
         {
@@ -74,7 +74,7 @@ int main(int argc, char** argv) {
             run["binocular"] = { ItemStatus::done, 1.0, {} };
             run["olaaf"] = { ItemStatus::failed, 0.0, "Download failed: no connection" };
             MainComponent c(true);
-            c.setTestState(s, inst, 2, run, {});
+            c.setTestState(s, inst, MainComponent::finished, run, {});
             shot(c, dir.getChildFile("done_" + sfx + ".png"), 2.0f);
         }
     }
@@ -86,13 +86,13 @@ int main(int argc, char** argv) {
                      "on 08 Dec, 14:20.";
         s2.problemSoft = true;
         MainComponent c(true);
-        c.setTestState(s2, inst, 0, {}, {});
+        c.setTestState(s2, inst, MainComponent::picking, {}, {});
         shot(c, dir.getChildFile("cached_light.png"), 2.0f);
     }
     {
         auto s3 = s;
         for (auto& [id, r] : s3.releases) {
-            r.state = 2;
+            r.state = Release::notFound;
             r.error = "no connection";
             r.asset.clear();
             r.tag.clear();
@@ -101,7 +101,7 @@ int main(int argc, char** argv) {
                      "top right).";
         s3.problemSoft = false;
         MainComponent c(true);
-        c.setTestState(s3, inst, 0, {}, {});
+        c.setTestState(s3, inst, MainComponent::picking, {}, {});
         shot(c, dir.getChildFile("offline_light.png"), 2.0f);
     }
     // the problem log: the red "Log" note in the footer after a failed install, the quiet gray one, and the log window
@@ -121,13 +121,13 @@ int main(int argc, char** argv) {
             ErrorLog::get().setTestEntries(e, true);
             {
                 MainComponent c(true);
-                c.setTestState(s, inst, 0, {}, {});
+                c.setTestState(s, inst, MainComponent::picking, {}, {});
                 shot(c, dir.getChildFile("log_alert_" + sfx + ".png"), 2.0f);
             }
             ErrorLog::get().setTestEntries(e, false);
             {
                 MainComponent c(true);
-                c.setTestState(s, inst, 0, {}, {});
+                c.setTestState(s, inst, MainComponent::picking, {}, {});
                 shot(c, dir.getChildFile("log_quiet_" + sfx + ".png"), 2.0f);
             }
             {

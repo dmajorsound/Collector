@@ -2,7 +2,7 @@
 //  Catalog.cpp - the tool list and the newest releases (see Catalog.h)
 //
 //  Order of work in the background thread (Catalog::run):
-//    1. the tool list (tools.json from GitHub, else the built-in copy)
+//    1. the tool list (tools.json from GitHub, else the built-in copy) - the version list is read at the same time
 //    2. the newest release of every tool (version list -> GitHub's API -> last time's versions)
 //    3. icons of tools that were added after this Collector was built
 // =====================================================================================================================
@@ -11,6 +11,8 @@
 #include "Net.h"
 #include "Util.h"
 #include "QData.h" // the built-in copy of tools.json and the built-in tool icons
+
+#include <future>
 
 namespace q {
 
@@ -168,6 +170,57 @@ static OsDef parseOs(const juce::var& o) {
     return d;
 }
 
+// One tool of the list. False when it isn't shown: something it must have is missing, or it has no part for this
+// system.
+static bool parseTool(const juce::var& t, ToolDef& d) {
+    d.id = str(t, "id");
+    d.name = str(t, "name");
+    d.what = str(t, "what").substring(0, 60);
+    d.repo = str(t, "repo");
+    d.kind = str(t, "kind");
+    d.iconPath = str(t, "icon");
+    d.manual = str(t, "manual");
+
+    // must have: a plain id, a name to show, a plain repository name
+    if (!plainId(d.id) || !shownText(d.name, 30) || !plain(d.repo, 60, "._-"))
+        return false;
+
+    // may have: these are dropped when they don't pass
+    if (d.manual.isNotEmpty() && !trustedUrl(d.manual))
+        d.manual.clear();
+    if (d.iconPath.isNotEmpty() && !plain(d.iconPath, 100, "/._-"))
+        d.iconPath.clear();
+
+        // must have for this system: what its installer is found by
+#if JUCE_WINDOWS
+    d.os = parseOs(t["win"]);
+    return d.os.valid && d.os.appid.isNotEmpty();
+#else
+    d.os = parseOs(t["mac"]);
+    return d.os.valid && d.os.pkg.isNotEmpty();
+#endif
+}
+
+// One extra of the list. False when it isn't shown.
+static bool parseExtra(const juce::var& e, ExtraDef& d) {
+    d.id = str(e, "id");
+    d.tool = str(e, "tool");
+    d.title = str(e, "title");
+    d.size = str(e, "size");
+    d.tip = str(e, "tip").substring(0, 400);
+    d.byDefault = (bool)e["default"];
+
+    // An extra with a license to accept first: Collector no longer has a license dialog (it was only for
+    // Alfred's Restore model, gone since Alfred 0.55). Such an extra, e.g. from an old tools.json, is left out
+    // rather than installed without asking.
+    // (2026-12-13, Bernd's wish for Alfred 0.55: remove the Enhance extra and its license dialog, and make sure
+    // an old tools.json in the cache doesn't trip Collector up.)
+    if (e["license"].isObject())
+        return false;
+
+    return plainId(d.id) && shownText(d.title, 60);
+}
+
 bool Catalog::parse(const juce::String& json, std::vector<ToolDef>& tools, std::vector<ExtraDef>& extras) {
     const juce::var root = juce::JSON::parse(json);
     if (!root.isObject() || (int)root["schema"] != 1)
@@ -176,53 +229,11 @@ bool Catalog::parse(const juce::String& json, std::vector<ToolDef>& tools, std::
     tools.clear();
     extras.clear();
 
-    // ---- the tools ----
+    // ---- the tools: each id once, and a sane number of them ----
     if (auto* list = root["tools"].getArray())
         for (auto& t : *list) {
             ToolDef d;
-            d.id = str(t, "id");
-            d.name = str(t, "name");
-            d.what = str(t, "what");
-            d.repo = str(t, "repo");
-            d.kind = str(t, "kind");
-            d.iconPath = str(t, "icon");
-            d.manual = str(t, "manual");
-
-#if JUCE_WINDOWS
-            d.os = parseOs(t["win"]);
-#else
-            d.os = parseOs(t["mac"]);
-#endif
-
-            // must have: a plain id, a name to show, a plain repository name
-            if (!plainId(d.id) || !shownText(d.name, 30) || !plain(d.repo, 60, "._-"))
-                continue;
-
-            // may have: these are shortened or dropped when they don't pass
-            if (d.what.length() > 60)
-                d.what = d.what.substring(0, 60);
-            if (d.manual.isNotEmpty() && !trustedUrl(d.manual))
-                d.manual.clear();
-            if (d.iconPath.isNotEmpty() && !plain(d.iconPath, 100, "/._-"))
-                d.iconPath.clear();
-
-            // nothing (valid) for this system: the tool isn't shown here
-            if (!d.os.valid)
-                continue;
-#if JUCE_MAC || !JUCE_WINDOWS
-            if (d.os.pkg.isEmpty())
-                continue;
-#else
-            if (d.os.appid.isEmpty())
-                continue;
-#endif
-
-            // each id once, and a sane number of tools
-            bool duplicate = false;
-            for (auto& x : tools)
-                duplicate = duplicate || x.id == d.id;
-
-            if (!duplicate && tools.size() < 40)
+            if (parseTool(t, d) && findById(tools, d.id) == nullptr && tools.size() < 40)
                 tools.push_back(d);
         }
 
@@ -230,28 +241,7 @@ bool Catalog::parse(const juce::String& json, std::vector<ToolDef>& tools, std::
     if (auto* list = root["extras"].getArray())
         for (auto& e : *list) {
             ExtraDef d;
-            d.id = str(e, "id");
-            d.tool = str(e, "tool");
-            d.title = str(e, "title");
-            d.size = str(e, "size");
-            d.tip = str(e, "tip");
-            d.byDefault = (bool)e["default"];
-
-            // An extra with a license to accept first: Collector no longer has a license dialog (it was only for
-            // Alfred's Restore model, gone since Alfred 0.55). Such an extra, e.g. from an old tools.json, is left out
-            // rather than installed without asking.
-            // (2026-12-13, Bernd's wish for Alfred 0.55: remove the Enhance extra and its license dialog, and make sure
-            // an old tools.json in the cache doesn't trip Collector up.)
-            if (e["license"].isObject())
-                continue;
-
-            if (!plainId(d.id) || !shownText(d.title, 60))
-                continue;
-
-            if (d.tip.length() > 400)
-                d.tip = d.tip.substring(0, 400);
-
-            if (extras.size() < 10)
+            if (parseExtra(e, d) && extras.size() < 10)
                 extras.push_back(d);
         }
 
@@ -259,12 +249,8 @@ bool Catalog::parse(const juce::String& json, std::vector<ToolDef>& tools, std::
     // Alfred's Enhance models there ("enhance" -> restore, sidon), whose extra is left out above (it has a license),
     // and the Alfred 0.55 installer no longer has those choices: they are dropped, not sent to the installer.
     for (auto& t : tools)
-        for (auto it = t.os.extras.begin(); it != t.os.extras.end();) {
-            bool listed = false;
-            for (auto& x : extras)
-                listed = listed || x.id == it->first;
-            it = listed ? std::next(it) : t.os.extras.erase(it);
-        }
+        for (auto it = t.os.extras.begin(); it != t.os.extras.end();)
+            it = findById(extras, it->first) != nullptr ? std::next(it) : t.os.extras.erase(it);
 
     return !tools.empty();
 }
@@ -300,8 +286,8 @@ Catalog::Catalog() : juce::Thread("Collector catalog") {
 }
 
 Catalog::~Catalog() {
-    cancelPendingUpdate();
     stopThread(15000);
+    cancelPendingUpdate(); // (after the thread has ended: it can't announce anything new any more)
 }
 
 void Catalog::refresh() {
@@ -324,81 +310,189 @@ Catalog::Snapshot Catalog::snapshot() const {
     return s;
 }
 
+const Release* Catalog::Snapshot::foundRelease(const juce::String& toolId) const {
+    const auto it = releases.find(toolId);
+    return it != releases.end() && it->second.isFound() ? &it->second : nullptr;
+}
+
 void Catalog::handleAsyncUpdate() {
     if (onChange)
         onChange();
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
+//  The versions Collector saw last time
+//
+//  Kept in "Collector-versions.json" next to the settings file, in the same form as the version list, so the same
+//  checks apply when it is read again.
+// ---------------------------------------------------------------------------------------------------------------------
+
+static juce::File cacheFile() {
+    return settings().getFile().getSiblingFile("Collector-versions.json");
+}
+
+static void saveCache(const std::map<juce::String, Release>& found) {
+    auto* toolList = new juce::DynamicObject();
+
+    for (auto& [id, r] : found) {
+        if (!r.isFound())
+            continue;
+
+        juce::Array<juce::var> files;
+        if (r.asset.isNotEmpty()) {
+            auto* file = new juce::DynamicObject();
+            file->setProperty("url", r.asset);
+            file->setProperty("size", r.size);
+            files.add(juce::var(file));
+        }
+
+        auto* entry = new juce::DynamicObject();
+        entry->setProperty("tag", r.tag);
+        entry->setProperty("page", r.page);
+        entry->setProperty("files", files);
+        toolList->setProperty(id, juce::var(entry));
+    }
+
+    auto* root = new juce::DynamicObject();
+    root->setProperty("saved", juce::Time::currentTimeMillis() / 1000);
+    root->setProperty("tools", juce::var(toolList));
+
+    const juce::File file = cacheFile();
+    file.getParentDirectory().createDirectory();
+    file.replaceWithText(juce::JSON::toString(juce::var(root)), false, false, "\n");
+}
+
+// Reads the releases of our tools from a "tools" object: the version list's, or the one in the file above (checked
+// again, like everything read from a file). True when at least one tool has a release in it.
+static bool readReleases(const juce::var& toolList, const std::vector<ToolDef>& tools,
+                         std::map<juce::String, Release>& found) {
+    bool any = false;
+
+    for (auto& t : tools) {
+        const juce::var entry = toolList[t.id.toRawUTF8()];
+        if (!entry.isObject())
+            continue;
+
+        const Release r = releaseFromList(entry, t.repo);
+        any = any || r.isFound();
+        found[t.id] = r;
+    }
+
+    return any;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
 //  The background work
 // ---------------------------------------------------------------------------------------------------------------------
 
+// The version list as it came in.
+struct Catalog::VersionList {
+    bool ok = false;
+    juce::var list;
+    int status = 0; // the last HTTP status (0: no connection)
+};
+
 void Catalog::run() {
-    const auto cancelled = [this] {
-        return threadShouldExit();
-    };
+    // The version list is read while the tool list is still coming in: neither needs the other, so the versions show
+    // up one request earlier.
+    // Why (2026-12-23, Bernd's wish: clean up and speed up): the two were asked one after the other. Leaving run()
+    // early waits for this request to end - it gives up by itself after a few seconds.
+    auto versions = std::async(std::launch::async, [this] {
+        VersionList v;
+        v.ok = fetchVersionList(v.list, v.status, [this] { return threadShouldExit(); });
+        return v;
+    });
 
-    // ---- 1. the tool list ----------------------------------------------------------------------------------------
+    const auto tools = loadToolList();
+    if (threadShouldExit())
+        return;
 
-    juce::String body;
-    int status = 0;
-    std::vector<ToolDef> tools;
-    std::vector<ExtraDef> extras;
+    loadReleases(tools, versions.get());
+    if (threadShouldExit())
+        return;
 
-    const bool fromNet = httpGet(kList, body, status, 6000, cancelled, 200000) && parse(body, tools, extras);
+    loadNewIcons(tools);
     if (threadShouldExit())
         return;
 
     {
         std::lock_guard<std::mutex> lock(mu);
-        if (fromNet) {
-            s.tools = tools;
-            s.extras = extras;
-        } else {
-            tools = s.tools; // keep the built-in list
-        }
-        s.listFromNetwork = fromNet;
+        s.loading = false;
     }
     triggerAsyncUpdate();
+}
 
-    // ---- 2. the newest release of every tool ---------------------------------------------------------------------
-    //   a) the version list in the Collector repository - one plain file, not under GitHub's limit of 60 requests an
-    //      hour per internet connection (which the tools' own update notes use up quickly)
-    //   b) only when that list is missing or older than 6 hours: GitHub's API, tool by tool
-    //   c) when nothing answers: the versions Collector saw last time, with a note
+// ---- step 1: the tool list (tools.json from GitHub, else the list we have already) ----
+std::vector<ToolDef> Catalog::loadToolList() {
+    juce::String body;
+    int status = 0;
+    std::vector<ToolDef> tools;
+    std::vector<ExtraDef> extras;
 
-    std::map<juce::String, Release> found;
-    juce::int64 listTime = 0;
-    int listStatus = 0;
+    const bool fromNet =
+        httpGet(kList, body, status, 6000, [this] { return threadShouldExit(); }, 200000) && parse(body, tools, extras);
 
-    const bool haveList = loadVersionList(tools, found, listTime, listStatus, cancelled);
-    if (threadShouldExit())
-        return;
+    if (fromNet) {
+        {
+            std::lock_guard<std::mutex> lock(mu);
+            s.tools = tools;
+            s.extras = extras;
+        }
+        triggerAsyncUpdate();
+        return tools;
+    }
 
-    const juce::int64 now = juce::Time::currentTimeMillis() / 1000;
-    int apiStatus = listStatus; // the last HTTP status, to tell the user why GitHub didn't answer
+    std::lock_guard<std::mutex> lock(mu);
+    return s.tools;
+}
 
-    if (!haveList || now - listTime > 6 * 3600) {
+// Why there is no answer from GitHub, in words for the user. status: the last HTTP status.
+static juce::String whyNoAnswer(int status) {
+    if (status == 403 || status == 429) {
+        juce::String why = "GitHub limits how often it can be asked";
+        if (const juce::int64 end = githubLimitEnds(); end > juce::Time::currentTimeMillis() / 1000)
+            why << " (again from " << juce::Time(end * 1000).formatted("%H:%M") << ")";
+        return why;
+    }
+
+    if (status > 0)
+        return "GitHub answered with an error (" + juce::String(status) + ")";
+
+    return "GitHub can't be reached right now";
+}
+
+// ---- step 2: the newest release of every tool ----
+//   a) the version list in the Collector repository - one plain file, not under GitHub's limit of 60 requests an
+//      hour per internet connection (which the tools' own update notes use up quickly)
+//   b) only when that list is missing or older than 6 hours: GitHub's API, tool by tool
+//   c) when nothing answers: the versions Collector saw last time, with a note
+void Catalog::loadReleases(const std::vector<ToolDef>& tools, const VersionList& versions) {
+    Releases found;
+    const bool haveList = versions.ok && readReleases(versions.list["tools"], tools, found);
+
+    const juce::int64 listAge = juce::Time::currentTimeMillis() / 1000 - (juce::int64)versions.list["generated"];
+    int lastStatus = versions.status; // to tell the user why GitHub didn't answer
+
+    if (!haveList || listAge > 6 * 3600) {
         for (auto& t : tools) {
             if (threadShouldExit())
                 return;
 
-            int toolStatus = 0;
-            Release r = fetchRelease(t, toolStatus);
+            int status = 0;
+            const Release r = fetchNewestRelease(t.repo, status, [this] { return threadShouldExit(); });
 
             // an answer from the API wins; a failed one only fills a gap the version list left
-            if (r.state == 1 || !found.count(t.id))
+            if (r.isFound() || !found.count(t.id))
                 found[t.id] = r;
 
-            if (r.state != 1)
-                apiStatus = toolStatus;
+            if (!r.isFound())
+                lastStatus = status;
         }
     }
 
-    int answered = 0;
+    bool answered = false;
     for (auto& [id, r] : found)
-        if (r.state == 1)
-            answered++;
+        answered = answered || r.isFound();
 
     juce::String note;
     bool soft = false; // true: versions are shown (from last time), the note only informs
@@ -406,29 +500,18 @@ void Catalog::run() {
     // Why (2026-12-08, same bug, Collector 1.3): without an answer, Collector shows the versions it saw last time
     // with a calm gray note and the reason (limit with the time it ends / no connection / error). Red only when
     // nothing is known at all.
-    if (answered > 0) {
+    if (answered) {
         saveCache(found); // for the next time GitHub doesn't answer
     } else {
-        // why GitHub didn't answer, in words
-        juce::String why = "GitHub can't be reached right now";
+        const juce::String why = whyNoAnswer(lastStatus);
+        const juce::var cache = juce::JSON::parse(cacheFile().loadFileAsString());
+        Releases cached;
 
-        if (apiStatus == 403 || apiStatus == 429) {
-            why = "GitHub limits how often it can be asked";
-            if (const juce::int64 end = githubLimitEnds(); end > now)
-                why << " (again from " << juce::Time(end * 1000).formatted("%H:%M") << ")";
-        } else if (apiStatus > 0) {
-            why = "GitHub answered with an error (" + juce::String(apiStatus) + ")";
-        }
-
-        // what Collector saw last time, if anything
-        juce::int64 cacheTime = 0;
-        std::map<juce::String, Release> cached;
-
-        if (loadCache(tools, cached, cacheTime)) {
+        if (readReleases(cache["tools"], tools, cached)) {
             found = cached;
             soft = true;
             note = why + ". Collector shows the versions it saw on " +
-                   juce::Time(cacheTime * 1000).formatted("%d %b, %H:%M") + ".";
+                   juce::Time((juce::int64)cache["saved"] * 1000).formatted("%d %b, %H:%M") + ".";
         } else {
             note = why + ". Check your internet connection, then try again (arrow at the top right).";
         }
@@ -441,39 +524,34 @@ void Catalog::run() {
         s.problemSoft = soft;
     }
     triggerAsyncUpdate();
+}
 
-    // ---- 3. icons of tools that came after this Collector was built ----------------------------------------------
-
+// ---- step 3: icons of tools that came after this Collector was built ----
+void Catalog::loadNewIcons(const std::vector<ToolDef>& tools) {
     for (auto& t : tools) {
         if (threadShouldExit())
             return;
 
-        bool haveIcon;
         {
             std::lock_guard<std::mutex> lock(mu);
-            haveIcon = s.icons[t.id].isValid();
+            if (s.icons[t.id].isValid())
+                continue;
         }
-        if (haveIcon || t.iconPath.isEmpty())
+        if (t.iconPath.isEmpty())
             continue;
 
         juce::MemoryBlock png;
-        int iconStatus = 0;
-        if (httpGetData(kRaw + t.iconPath, png, iconStatus, 6000, cancelled, 1000000)) {
-            auto image = juce::ImageFileFormat::loadFrom(png.getData(), png.getSize());
+        int status = 0;
+        if (httpGetData(kRaw + t.iconPath, png, status, 6000, [this] { return threadShouldExit(); }, 1000000)) {
+            const auto image = juce::ImageFileFormat::loadFrom(png.getData(), png.getSize());
             std::lock_guard<std::mutex> lock(mu);
             s.icons[t.id] = image;
         }
     }
-
-    {
-        std::lock_guard<std::mutex> lock(mu);
-        s.loading = false;
-    }
-    triggerAsyncUpdate();
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-//  Releases: from the version list, from GitHub's API, from last time
+//  Releases: from the version list or from GitHub's API (SelfUpdate uses these for Collector itself)
 // ---------------------------------------------------------------------------------------------------------------------
 
 // One release, checked: a plain tag, our own release page, and this system's installer among its files.
@@ -499,9 +577,9 @@ static Release checkedRelease(const juce::String& tag, const juce::String& page,
             }
         }
 
-    r.state = r.tag.isNotEmpty() ? 1 : 2;
+    r.state = r.tag.isNotEmpty() ? Release::found : Release::notFound;
 
-    if (r.state == 2)
+    if (!r.isFound())
         r.error = "no release";
     else if (r.asset.isEmpty())
         r.error = "no installer for this system";
@@ -509,26 +587,28 @@ static Release checkedRelease(const juce::String& tag, const juce::String& page,
     return r;
 }
 
-// Asks GitHub's API for a tool's newest release (betas included, like the update notes in the tools).
+Release releaseFromList(const juce::var& entry, const juce::String& repo) {
+    return checkedRelease(entry["tag"].toString(), entry["page"].toString(), entry["files"], repo, "url");
+}
+
+// Asks GitHub's API for the newest release (betas included, like the update notes in the tools).
 // Why betas too (2026-11-29, Q 1.0 concept): the online installer always installs each tool's latest GitHub release.
-Release Catalog::fetchRelease(const ToolDef& t, int& status) {
+Release fetchNewestRelease(const juce::String& repo, int& status, const Cancelled& cancelled) {
+    const juce::String api = "https://api.github.com/repos/dmajorsound/" + repo + "/releases?per_page=1";
     juce::String body;
-    status = 0;
 
-    const juce::String api = "https://api.github.com/repos/dmajorsound/" + t.repo + "/releases?per_page=1";
-
-    if (httpGet(api, body, status, 6000, [this] { return threadShouldExit(); })) {
-        const juce::var list = juce::JSON::parse(body);
-        const juce::var newest = list.isArray() && list.size() > 0 ? list[0] : juce::var();
-
-        return checkedRelease(newest["tag_name"].toString(), newest["html_url"].toString(), newest["assets"], t.repo,
-                              "browser_download_url");
+    if (!httpGet(api, body, status, 6000, cancelled)) {
+        Release r;
+        r.state = Release::notFound;
+        r.error = status == 0 ? "no connection" : "GitHub answered " + juce::String(status);
+        return r;
     }
 
-    Release r;
-    r.state = 2;
-    r.error = status == 0 ? "no connection" : "GitHub answered " + juce::String(status);
-    return r;
+    const juce::var list = juce::JSON::parse(body);
+    const juce::var newest = list.isArray() && list.size() > 0 ? list[0] : juce::var();
+
+    return checkedRelease(newest["tag_name"].toString(), newest["html_url"].toString(), newest["assets"], repo,
+                          "browser_download_url");
 }
 
 bool fetchVersionList(juce::var& list, int& status, const Cancelled& cancelled) {
@@ -542,97 +622,12 @@ bool fetchVersionList(juce::var& list, int& status, const Cancelled& cancelled) 
             continue;
 
         list = juce::JSON::parse(body);
-        if (list.isObject() && (int)list["schema"] == 1 && list["tools"].getDynamicObject() != nullptr &&
-            list["tools"].getDynamicObject()->getProperties().size() > 0)
+        const auto* tools = list["tools"].getDynamicObject();
+        if ((int)list["schema"] == 1 && tools != nullptr && tools->getProperties().size() > 0)
             return true;
     }
 
     return false;
-}
-
-// The version list from the Collector repository (see tools/make_versions.py). Fills "found", and "time" with the
-// moment the list was made (seconds since 1970). True when at least one tool has a release in it.
-bool Catalog::loadVersionList(const std::vector<ToolDef>& tools, std::map<juce::String, Release>& found,
-                              juce::int64& time, int& status, const Cancelled& cancelled) {
-    juce::var list;
-    if (!fetchVersionList(list, status, cancelled))
-        return false;
-
-    time = (juce::int64)list["generated"];
-
-    bool any = false;
-    for (auto& t : tools) {
-        const juce::var entry = list["tools"][t.id.toRawUTF8()];
-        if (!entry.isObject())
-            continue;
-
-        found[t.id] = checkedRelease(entry["tag"].toString(), entry["page"].toString(), entry["files"], t.repo, "url");
-        any = any || found[t.id].state == 1;
-    }
-
-    return any;
-}
-
-// ---------------------------------------------------------------------------------------------------------------------
-//  The versions Collector saw last time
-//
-//  Kept in "Collector-versions.json" next to the settings file, in the same form as the version list, so the same
-//  checks apply when it is read again.
-// ---------------------------------------------------------------------------------------------------------------------
-
-static juce::File cacheFile() {
-    return settings().getFile().getSiblingFile("Collector-versions.json");
-}
-
-void Catalog::saveCache(const std::map<juce::String, Release>& found) {
-    auto* root = new juce::DynamicObject();
-    root->setProperty("saved", juce::Time::currentTimeMillis() / 1000);
-
-    auto* toolList = new juce::DynamicObject();
-    for (auto& [id, r] : found) {
-        if (r.state != 1)
-            continue;
-
-        auto* entry = new juce::DynamicObject();
-        entry->setProperty("tag", r.tag);
-        entry->setProperty("page", r.page);
-
-        juce::Array<juce::var> files;
-        if (r.asset.isNotEmpty()) {
-            auto* file = new juce::DynamicObject();
-            file->setProperty("url", r.asset);
-            file->setProperty("size", r.size);
-            files.add(juce::var(file));
-        }
-        entry->setProperty("files", files);
-
-        toolList->setProperty(id, juce::var(entry));
-    }
-    root->setProperty("tools", juce::var(toolList));
-
-    cacheFile().getParentDirectory().createDirectory();
-    cacheFile().replaceWithText(juce::JSON::toString(juce::var(root)), false, false, "\n");
-}
-
-bool Catalog::loadCache(const std::vector<ToolDef>& tools, std::map<juce::String, Release>& found, juce::int64& time) {
-    const juce::var root = juce::JSON::parse(cacheFile().loadFileAsString());
-    if (!root.isObject())
-        return false;
-
-    time = (juce::int64)root["saved"];
-
-    bool any = false;
-    for (auto& t : tools) {
-        const juce::var entry = root["tools"][t.id.toRawUTF8()];
-        if (!entry.isObject())
-            continue;
-
-        // (checked again, like everything read from a file)
-        found[t.id] = checkedRelease(entry["tag"].toString(), entry["page"].toString(), entry["files"], t.repo, "url");
-        any = any || found[t.id].state == 1;
-    }
-
-    return any;
 }
 
 } // namespace q
