@@ -3,24 +3,24 @@
   "aafugo": {
    "files": [
     {
-     "size": 43235,
-     "url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.3.0/AAFUGO-0.3.0-mac-uninstall.pkg"
+     "size": 43232,
+     "url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.3.1/AAFUGO-0.3.1-mac-uninstall.pkg"
     },
     {
-     "size": 1312425,
-     "url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.3.0/AAFUGO-0.3.0-mac.dmg"
+     "size": 1319709,
+     "url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.3.1/AAFUGO-0.3.1-mac.dmg"
     },
     {
-     "size": 2104382,
-     "url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.3.0/AAFUGO-0.3.0-win64-uninstall.exe"
+     "size": 2104381,
+     "url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.3.1/AAFUGO-0.3.1-win64-uninstall.exe"
     },
     {
-     "size": 2467866,
-     "url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.3.0/AAFUGO-0.3.0-win64.exe"
+     "size": 2469662,
+     "url": "https://github.com/dmajorsound/AAFugo/releases/download/v0.3.1/AAFUGO-0.3.1-win64.exe"
     }
    ],
-   "page": "https://github.com/dmajorsound/AAFugo/releases/tag/v0.3.0",
-   "tag": "v0.3.0"
+   "page": "https://github.com/dmajorsound/AAFugo/releases/tag/v0.3.1",
+   "tag": "v0.3.1"
   },
   "assembler": {
    "files": [
@@ -51,7 +51,7 @@
   "page": "https://github.com/dmajorsound/Collector/releases/tag/v1.7",
   "tag": "v1.7"
  },
- "generated": 1797909147,
+ "generated": 1798045765,
  "schema": 1,
  "tools": {
   "ahh": {
