@@ -51,7 +51,7 @@
   "page": "https://github.com/dmajorsound/Collector/releases/tag/v1.7",
   "tag": "v1.7"
  },
- "generated": 1798045765,
+ "generated": 1798215901,
  "schema": 1,
  "tools": {
   "ahh": {
@@ -101,24 +101,24 @@
   "binocular": {
    "files": [
     {
-     "size": 43370,
-     "url": "https://github.com/dmajorsound/Binocular/releases/download/v1.6.0/Binocular-1.6.0-mac-uninstall.pkg"
+     "size": 43368,
+     "url": "https://github.com/dmajorsound/Binocular/releases/download/v1.6.1/Binocular-1.6.1-mac-uninstall.pkg"
     },
     {
-     "size": 22944018,
-     "url": "https://github.com/dmajorsound/Binocular/releases/download/v1.6.0/Binocular-1.6.0-mac.dmg"
+     "size": 23034113,
+     "url": "https://github.com/dmajorsound/Binocular/releases/download/v1.6.1/Binocular-1.6.1-mac.dmg"
     },
     {
-     "size": 2100131,
-     "url": "https://github.com/dmajorsound/Binocular/releases/download/v1.6.0/Binocular-1.6.0-win64-uninstall.exe"
+     "size": 2100130,
+     "url": "https://github.com/dmajorsound/Binocular/releases/download/v1.6.1/Binocular-1.6.1-win64-uninstall.exe"
     },
     {
-     "size": 7662230,
-     "url": "https://github.com/dmajorsound/Binocular/releases/download/v1.6.0/Binocular-1.6.0-win64.exe"
+     "size": 7701714,
+     "url": "https://github.com/dmajorsound/Binocular/releases/download/v1.6.1/Binocular-1.6.1-win64.exe"
     }
    ],
-   "page": "https://github.com/dmajorsound/Binocular/releases/tag/v1.6.0",
-   "tag": "v1.6.0"
+   "page": "https://github.com/dmajorsound/Binocular/releases/tag/v1.6.1",
+   "tag": "v1.6.1"
   },
   "olaaf": {
    "files": [
